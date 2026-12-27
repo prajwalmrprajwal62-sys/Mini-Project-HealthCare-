@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & secrets
+.env
+*.local
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Runtime SQLite & generated outputs (keep directory structure via .gitkeep or README)
+backend/cardioreport.db
+backend/cardioreport.db-*
+data/uploads/
+outputs/plots/*.png
+outputs/strips/*.png
+outputs/json/*.json
+outputs/reports/*.pdf
+outputs/reports/*.html
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

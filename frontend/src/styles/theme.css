@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #17324D;
+  --navy-hover: #10263B;
+  --teal: #2E6F73;
+  --soft-blue: #EAF2F7;
+  --canvas: #F5F7F8;
+  --surface: #FFFFFF;
+  --text: #263238;
+  --text-muted: #5E6B75;
+  --border: #D9E1E6;
+  --border-subtle: #E8EEF2;
+  --amber: #B7791F;
+  --amber-bg: #FCF6E8;
+  --amber-border: #E8CE92;
+  --red: #B54747;
+  --red-bg: #FAEEEE;
+  --red-border: #E4BDBD;
+  --green: #397A5B;
+  --green-bg: #EEF6F2;
+  --green-border: #BDD8C9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', 'Segoe UI', 'Nirmala UI', 'Noto Sans Kannada', Arial, sans-serif;
+  background-color: var(--canvas);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.kn-text {
+  font-family: 'Noto Sans Kannada', 'Nirmala UI', 'Inter', 'Segoe UI', Arial, sans-serif;
+  line-height: 1.7;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.clinical-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.clinical-btn-primary {
+  background-color: var(--navy);
+  color: #FFFFFF;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  font-weight: 500;
+  transition: background-color 120ms ease;
+}
+.clinical-btn-primary:hover:not(:disabled) {
+  background-color: var(--navy-hover);
+}
+.clinical-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.clinical-btn-secondary {
+  background-color: var(--surface);
+  color: var(--navy);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-weight: 500;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.clinical-btn-secondary:hover:not(:disabled) {
+  background-color: var(--soft-blue);
+  border-color: #BFCED8;
+}
+.clinical-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.clinical-btn-teal {
+  background-color: var(--teal);
+  color: #FFFFFF;
+  border: 1px solid var(--teal);
+  border-radius: 4px;
+  font-weight: 500;
+  transition: opacity 120ms ease;
+}
+.clinical-btn-teal:hover:not(:disabled) {
+  opacity: 0.92;
+}
+.clinical-btn-teal:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.clinical-input {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  outline: none;
+}
+.clinical-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(46, 111, 115, 0.14);
+}

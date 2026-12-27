@@ -1,5 +1,4 @@
 import {
-  Activity,
   ChevronRight,
   Database,
   FileAudio2,
@@ -47,12 +46,11 @@ export default function AppShell({
         <div>
           <div className="px-5 py-4 border-b" style={{ borderColor: '#E8EEF2' }}>
             <div className="flex items-center gap-2.5">
-              <div
-                className="w-8 h-8 rounded flex items-center justify-center shrink-0"
-                style={{ backgroundColor: '#EAF2F7', border: '1px solid #C6D8E4' }}
-              >
-                <Activity className="w-4 h-4" style={{ color: '#17324D' }} aria-hidden="true" />
-              </div>
+              <img
+                src="/favicon.svg"
+                alt="CardioReport-Kannada"
+                className="w-8 h-8 rounded-full shrink-0"
+              />
               <div className="min-w-0">
                 <div className="text-sm font-semibold truncate" style={{ color: '#17324D' }}>
                   {t.appName}

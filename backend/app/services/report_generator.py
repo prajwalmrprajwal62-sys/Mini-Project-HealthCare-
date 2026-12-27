@@ -110,7 +110,7 @@ HEART-RATE SUMMARY
 Average heart rate: {avg_hr} bpm
 Minimum beat-to-beat heart rate (single interval): {min_hr} bpm
 Maximum beat-to-beat heart rate (single interval): {max_hr} bpm
-Note: Minimum and maximum values reflect individual beat-to-beat intervals, not sustained bradycardia or tachycardia.
+Note: Minimum and maximum values reflect individual beat-to-beat intervals and cannot show whether bradycardia or tachycardia is sustained.
 {minute_hr_line}
 Total beats analysed: {beats}
 Signal quality: {sig_q_line}
@@ -119,7 +119,7 @@ Signal quality: {sig_q_line}
 FLAGGED OR ANNOTATED EVENTS
 Non-normal or unclassifiable beats: {non_normal_beats}
 Unreviewed flagged beats: {unreviewed_beats}
-Noise or artifact markers: {noise_count}
+Signal-quality/artifact markers: {noise_count}
 Rhythm change markers (informational, not counted as abnormal beats): {rhythm_markers}
 Derived summary intervals (longest R–R): {derived_intervals}
 Priority entries listed for strip inspection: {len(events)}

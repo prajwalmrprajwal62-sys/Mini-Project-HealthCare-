@@ -44,7 +44,7 @@ SYMBOL_MAP: dict[str, tuple[str, str]] = {
     "?": ("unknown_annotation", "Beat not classified during learning"),
     "/": ("annotated_event", "Annotated paced beat"),
     "f": ("annotated_event", "Annotated fusion of paced and normal beat"),
-    "~": ("noisy_segment", "Noisy segment / signal quality change"),
+    "~": ("noisy_segment", "Signal-quality change marker"),
     "|": ("annotated_event", "Annotated isolated QRS-like artifact"),
 }
 

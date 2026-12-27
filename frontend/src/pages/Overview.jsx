@@ -99,7 +99,7 @@ export default function Overview({
         <MetricCard
           label="Non-normal beats"
           value={`${summary.non_normal_beat_count ?? summary.flagged_event_total ?? events.length}`}
-          meta={`${summary.noise_artifact_count ?? 0} noise/artifact · ${summary.rhythm_marker_count ?? 0} rhythm marker · ${events.length} queued`}
+          meta={`${summary.noise_artifact_count ?? 0} signal-quality/artifact · ${summary.rhythm_marker_count ?? 0} rhythm marker · ${events.length} queued`}
         />
         <MetricCard label="Review status" meta={`${reviewedCount} reviewed · ${pendingCount} pending`}>
           <StatusBadge status={summary.report_status || 'pending_review'} />
@@ -271,7 +271,7 @@ export default function Overview({
             <p className="text-xs" style={{ color: '#5E6B75' }}>
               Showing {Math.min(10, events.length)} of {events.length} queued strip entries (
               {summary.non_normal_beat_count ?? summary.flagged_event_total ?? 0} non-normal beats,{' '}
-              {summary.noise_artifact_count ?? 0} noise/artifact, {summary.rhythm_marker_count ?? 0} rhythm markers,{' '}
+              {summary.noise_artifact_count ?? 0} signal-quality/artifact markers, {summary.rhythm_marker_count ?? 0} rhythm markers,{' '}
               {summary.derived_interval_count ?? 0} longest R–R summary)
             </p>
           </div>

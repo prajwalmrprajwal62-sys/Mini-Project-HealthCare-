@@ -250,9 +250,9 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
             INSERT INTO reports (
                 recording_id, english_text, kannada_text, generator_mode,
                 report_version, report_status, reviewer_comment, validation_json,
-                source_json_hash, llm_status, llm_provider_info, created_at, updated_at
+                source_json_hash, ai_summary, llm_status, llm_provider_info, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(recording_id) DO UPDATE SET
                 english_text = excluded.english_text,
                 kannada_text = excluded.kannada_text,
@@ -262,6 +262,7 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
                 reviewer_comment = '',
                 validation_json = excluded.validation_json,
                 source_json_hash = excluded.source_json_hash,
+                ai_summary = excluded.ai_summary,
                 llm_status = excluded.llm_status,
                 llm_provider_info = excluded.llm_provider_info,
                 updated_at = excluded.updated_at
@@ -274,6 +275,7 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
                 draft["report_version"],
                 json.dumps(draft["validation"], ensure_ascii=False),
                 summary["source_json_hash"],
+                draft.get("ai_summary"),
                 draft["llm_status"],
                 draft["llm_provider_info"],
                 now,

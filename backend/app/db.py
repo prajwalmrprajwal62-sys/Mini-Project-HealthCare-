@@ -95,6 +95,7 @@ def init_db(db_path: Path | None = None) -> None:
                 reviewer_comment TEXT NOT NULL DEFAULT '',
                 validation_json TEXT,
                 source_json_hash TEXT NOT NULL,
+                ai_summary TEXT,
                 llm_status TEXT NOT NULL DEFAULT 'not_requested',
                 llm_provider_info TEXT,
                 created_at TEXT NOT NULL,
@@ -113,6 +114,12 @@ def init_db(db_path: Path | None = None) -> None:
             );
             """
         )
+        # Idempotent migration for existing local SQLite databases created before ai_summary existed.
+        cols = {
+            r["name"] for r in conn.execute("PRAGMA table_info(reports)").fetchall()
+        }
+        if "ai_summary" not in cols:
+            conn.execute("ALTER TABLE reports ADD COLUMN ai_summary TEXT")
 
 
 def log_audit(

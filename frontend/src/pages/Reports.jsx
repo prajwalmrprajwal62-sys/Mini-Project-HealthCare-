@@ -305,6 +305,19 @@ export default function Reports({
         </div>
 
         <div className="p-5 space-y-5 bg-white">
+          {/* Optional draft_checker-verified English summary above the normal report */}
+          {tab === 'en' && report.ai_summary && (
+            <div
+              className="px-4 py-3 rounded border text-sm"
+              style={{ backgroundColor: '#EAF2F7', borderColor: '#C6D8E4', color: '#17324D' }}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide mb-1" style={{ color: '#2E6F73' }}>
+                AI-worded summary (placeholder-verified English only)
+              </div>
+              <p className="m-0 leading-relaxed">{report.ai_summary}</p>
+            </div>
+          )}
+
           {/* Structured draft text */}
           {editing ? (
             <div className="space-y-3">

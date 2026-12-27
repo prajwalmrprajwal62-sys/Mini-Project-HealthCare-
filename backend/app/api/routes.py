@@ -535,9 +535,9 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
             INSERT INTO reports (
                 recording_id, english_text, kannada_text, generator_mode,
                 report_version, report_status, reviewer_comment, validation_json,
-                source_json_hash, llm_status, llm_provider_info, created_at, updated_at
+                source_json_hash, ai_summary, llm_status, llm_provider_info, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(recording_id) DO UPDATE SET
                 english_text = excluded.english_text,
                 kannada_text = excluded.kannada_text,
@@ -546,6 +546,7 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
                 report_status = 'pending_review',
                 validation_json = excluded.validation_json,
                 source_json_hash = excluded.source_json_hash,
+                ai_summary = excluded.ai_summary,
                 llm_status = excluded.llm_status,
                 llm_provider_info = excluded.llm_provider_info,
                 updated_at = excluded.updated_at
@@ -558,6 +559,7 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
                 generated["report_version"],
                 json.dumps(generated["validation"], ensure_ascii=False),
                 summary["source_json_hash"],
+                generated.get("ai_summary"),
                 generated["llm_status"],
                 generated["llm_provider_info"],
                 now,

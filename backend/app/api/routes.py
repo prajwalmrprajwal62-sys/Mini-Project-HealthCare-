@@ -68,6 +68,7 @@ def health() -> dict[str, Any]:
         "version": config.APP_VERSION_LABEL,
         "safety_statement": config.SAFETY_STATEMENT_EN,
         "storage": "sqlite",
+        "allow_upload": config.ALLOW_UPLOAD,
         "recordings_registered": rec_count,
         "recordings_processed": processed_count,
         "llm": get_llm_config_status(),
@@ -184,6 +185,11 @@ async def upload_recording(
     sampling_frequency_hz: float = Form(360.0),
     dataset_label: str = Form("Uploaded public de-identified ECG"),
 ) -> dict[str, Any]:
+    if not config.ALLOW_UPLOAD:
+        raise HTTPException(
+            status_code=403,
+            detail="Uploads work in the local version only.",
+        )
     if not files:
         raise HTTPException(status_code=400, detail="No file uploaded.")
 

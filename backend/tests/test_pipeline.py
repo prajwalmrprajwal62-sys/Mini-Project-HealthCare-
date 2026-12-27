@@ -279,3 +279,20 @@ def test_event_review_resets_approved_report() -> None:
 
         rep_after = client.get("/api/reports/mitdb_100").json()["report"]
         assert rep_after["report_status"] == "pending_review"
+
+
+def test_upload_blocked_when_allow_upload_false(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.config as cfg
+
+    monkeypatch.setattr(cfg, "ALLOW_UPLOAD", False)
+    with TestClient(app) as client:
+        h = client.get("/api/health")
+        assert h.status_code == 200
+        assert h.json()["allow_upload"] is False
+
+        resp = client.post(
+            "/api/recordings/upload",
+            files=[("files", ("sample.csv", b"time,ecg\n0,0.1\n", "text/csv"))],
+        )
+        assert resp.status_code == 403
+        assert "local version only" in resp.json()["detail"].lower()

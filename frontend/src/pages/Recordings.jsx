@@ -16,6 +16,7 @@ export default function Recordings({
   recordings,
   activeRecordingId,
   processing,
+  allowUpload = true,
   onSelectAndProcess,
   onUpload,
 }) {
@@ -142,6 +143,15 @@ export default function Recordings({
           </span>
         </div>
 
+        {!allowUpload ? (
+          <div
+            className="px-3.5 py-2.5 rounded border text-xs"
+            style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#5E6B75' }}
+          >
+            Uploads work in the local version only. Select any bundled public MIT-BIH record below to inspect and
+            generate reports.
+          </div>
+        ) : (
         <form onSubmit={handleUploadSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-5">
             <label htmlFor="ecg-file-upload" className="block text-xs font-medium mb-1" style={{ color: '#263238' }}>
@@ -200,6 +210,7 @@ export default function Recordings({
             </button>
           </div>
         </form>
+        )}
       </div>
 
       {/* Bundled & Uploaded Records Table */}

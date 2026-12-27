@@ -221,6 +221,7 @@ export default function App() {
           recordings={recordings}
           activeRecordingId={activeRecordingId}
           processing={processing}
+          allowUpload={health?.allow_upload !== false}
           onSelectAndProcess={handleSelectAndProcess}
           onUpload={handleUpload}
         />

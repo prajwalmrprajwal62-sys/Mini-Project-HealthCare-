@@ -85,6 +85,7 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/"
 LLM_API_KEY = os.getenv("LLM_API_KEY", "").strip()
 LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4o-mini").strip()
 LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "25"))
+ALLOW_UPLOAD = os.getenv("ALLOW_UPLOAD", "true").strip().lower() in {"1", "true", "yes"}
 PDF_BROWSER_PATH = os.getenv("PDF_BROWSER_PATH", "").strip()
 
 SAMPLE_CATALOG = [

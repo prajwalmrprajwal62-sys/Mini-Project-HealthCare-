@@ -220,19 +220,33 @@ export default function Reports({
               </div>
             </div>
             <div className="p-2 rounded border" style={{ backgroundColor: '#F5F7F8', borderColor: '#E8EEF2' }}>
-              <div style={{ color: '#5E6B75' }}>Matched / Checked</div>
+              <div style={{ color: '#5E6B75' }}>Numbers</div>
               <div className="font-semibold text-sm mt-0.5" style={{ color: '#17324D' }}>
                 {validation?.total_numbers_matched ?? 0} / {validation?.total_numbers_checked ?? 0}
               </div>
             </div>
             <div className="p-2 rounded border" style={{ backgroundColor: '#F5F7F8', borderColor: '#E8EEF2' }}>
-              <div style={{ color: '#5E6B75' }}>Safety notice</div>
-              <div className="font-semibold text-sm mt-0.5" style={{ color: validation?.english?.safety_statement_present && validation?.kannada?.safety_statement_present ? '#285C43' : '#8C2F2F' }}>
-                {validation?.english?.safety_statement_present && validation?.kannada?.safety_statement_present
-                  ? 'EN + KN'
-                  : 'Missing'}
+              <div style={{ color: '#5E6B75' }}>Field checks</div>
+              <div className="font-semibold text-sm mt-0.5" style={{ color: '#17324D' }}>
+                {validation?.total_fields_matched ?? 0} / {validation?.total_fields_checked ?? 0}
               </div>
             </div>
+          </div>
+          <div className="mt-2 text-[11px]" style={{ color: '#5E6B75' }}>
+            Safety notice:{' '}
+            <strong
+              style={{
+                color:
+                  validation?.english?.safety_statement_present && validation?.kannada?.safety_statement_present
+                    ? '#285C43'
+                    : '#8C2F2F',
+              }}
+            >
+              {validation?.english?.safety_statement_present && validation?.kannada?.safety_statement_present
+                ? 'EN + KN verified'
+                : 'Missing'}
+            </strong>
+            {' · '}Checks draft numbers match source JSON (not diagnostic accuracy).
           </div>
 
           {validation?.issues && validation.issues.length > 0 && (

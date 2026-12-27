@@ -90,7 +90,10 @@ def render_kannada_draft(data: dict[str, Any], review_status: str = "pending_rev
     else:
         longest_line = f"ಪತ್ತೆಯಾದ ಅತಿ ದೀರ್ಘ R–R ಅಂತರ: {NOT_AVAILABLE_KN}."
 
-    total_flagged = data.get("flagged_event_total", len(data.get("events", [])))
+    non_normal_beats = data.get("non_normal_beat_count", data.get("flagged_event_total", 0))
+    noise_count = data.get("noise_artifact_count", 0)
+    rhythm_markers = data.get("rhythm_marker_count", 0)
+    derived_intervals = data.get("derived_interval_count", 0)
     events = data.get("events", [])
     ev_source = EVIDENCE_SOURCE_KN.get(
         str(data.get("evidence_source", "")), NOT_AVAILABLE_KN
@@ -126,15 +129,19 @@ def render_kannada_draft(data: dict[str, Any], review_status: str = "pending_rev
 
 ಹೃದಯ ಬಡಿತದ ಸಾರಾಂಶ
 ಸರಾಸರಿ ಹೃದಯ ಬಡಿತ: ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {avg_hr}
-ಕನಿಷ್ಠ ಹೃದಯ ಬಡಿತ: ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {min_hr}
-ಗರಿಷ್ಠ ಹೃದಯ ಬಡಿತ: ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {max_hr}
+ಕನಿಷ್ಠ ಬಡಿತ-ಬಡಿತ ಹೃದಯ ಬಡಿತ (ಒಂದು ಅಂತರ): ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {min_hr}
+ಗರಿಷ್ಠ ಬಡಿತ-ಬಡಿತ ಹೃದಯ ಬಡಿತ (ಒಂದು ಅಂತರ): ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {max_hr}
+ಗಮನಿಸಿ: ಕನಿಷ್ಠ ಮತ್ತು ಗರಿಷ್ಠ ಮೌಲ್ಯಗಳು ಒಂದೊಂದು ಬಡಿತ-ಬಡಿತದ ಅಂತರವನ್ನು ಮಾತ್ರ ಸೂಚಿಸುತ್ತವೆ; ನಿರಂತರ ಕಡಿಮೆ ಅಥವಾ ಹೆಚ್ಚಿನ ಬಡಿತವಲ್ಲ.
 ವಿಶ್ಲೇಷಿಸಿದ ಒಟ್ಟು ಬಡಿತಗಳು: {beats}
 ಸಿಗ್ನಲ್ ಗುಣಮಟ್ಟ: {sig_q_line}
 {longest_line}
 
 ಗುರುತಿಸಿದ ಅಥವಾ ಟಿಪ್ಪಣಿ ಮಾಡಿದ ಘಟನೆಗಳು
-ಪರಿಶೀಲನೆ ಅಗತ್ಯವಿರುವ ಒಟ್ಟು ಘಟನೆಗಳು: {total_flagged}
-ಈ ಕರಡಿನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಿದ ಆದ್ಯತಾ ಘಟನೆಗಳು: {len(events)}
+ಅಸಾಮಾನ್ಯ ಅಥವಾ ವರ್ಗೀಕರಿಸಲಾಗದ ಬಡಿತಗಳು: {non_normal_beats}
+ಶಬ್ದ ಅಥವಾ ಆರ್ಟಿಫ್ಯಾಕ್ಟ್ ಗುರುತುಗಳು: {noise_count}
+ಲಯ ಬದಲಾವಣೆ ಗುರುತುಗಳು (ಮಾಹಿತಿಗಾಗಿ ಮಾತ್ರ; ಅಸಾಮಾನ್ಯ ಬಡಿತಗಳಲ್ಲ): {rhythm_markers}
+ಲೆಕ್ಕಹಾಕಿದ ದೀರ್ಘ R–R ಸಾರಾಂಶ ಅಂತರಗಳು: {derived_intervals}
+ಈ ಕರಡಿನಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಿದ ಆದ್ಯತಾ ನಮೂದುಗಳು: {len(events)}
 {events_block}
 
 ಸುರಕ್ಷತಾ ಸೂಚನೆ

@@ -59,7 +59,10 @@ def generate_english_report(data: dict[str, Any], review_status: str = "pending_
     else:
         minute_hr_line = "One-minute mean heart-rate range: Not available."
 
-    total_flagged = data.get("flagged_event_total", len(data.get("events", [])))
+    non_normal_beats = data.get("non_normal_beat_count", data.get("flagged_event_total", 0))
+    noise_count = data.get("noise_artifact_count", 0)
+    rhythm_markers = data.get("rhythm_marker_count", 0)
+    derived_intervals = data.get("derived_interval_count", 0)
     events = data.get("events", [])
     ev_source = EVIDENCE_SOURCE_EN.get(
         str(data.get("evidence_source", "")), "Not available"
@@ -96,16 +99,20 @@ Review status: {status_label}
 
 HEART-RATE SUMMARY
 Average heart rate: {avg_hr} bpm
-Minimum instantaneous heart rate: {min_hr} bpm
-Maximum instantaneous heart rate: {max_hr} bpm
+Minimum beat-to-beat heart rate (single interval): {min_hr} bpm
+Maximum beat-to-beat heart rate (single interval): {max_hr} bpm
+Note: Minimum and maximum values reflect individual beat-to-beat intervals, not sustained bradycardia or tachycardia.
 {minute_hr_line}
 Total beats analysed: {beats}
 Signal quality: {sig_q_line}
 {longest_line}
 
 FLAGGED OR ANNOTATED EVENTS
-Total flagged or non-normal events detected: {total_flagged}
-Priority events listed for strip inspection: {len(events)}
+Non-normal or unclassifiable beats: {non_normal_beats}
+Noise or artifact markers: {noise_count}
+Rhythm change markers (informational, not counted as abnormal beats): {rhythm_markers}
+Derived summary intervals (longest R–R): {derived_intervals}
+Priority entries listed for strip inspection: {len(events)}
 {events_block}
 
 CLINICAL REVIEW AND SAFETY STATEMENT

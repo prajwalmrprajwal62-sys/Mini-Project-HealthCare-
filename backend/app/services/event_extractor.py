@@ -202,6 +202,10 @@ def extract_events_and_strips(
             pass
 
     candidates: list[dict[str, Any]] = []
+    non_normal_beat_count = 0
+    noise_artifact_count = 0
+    rhythm_marker_count = 0
+    derived_interval_count = 0
     flagged_total = 0
 
     if has_annotations:
@@ -210,12 +214,25 @@ def extract_events_and_strips(
             if symbol == "N":
                 continue
             if symbol == "+":
-                # Only log explicit rhythm annotations with readable metadata as informational.
                 aux_note = ann_aux[idx].strip()
                 if not aux_note:
                     continue
-            flagged_total += 1
+                # Rhythm markers are informational transitions, NOT abnormal beats.
+                rhythm_marker_count += 1
+                non_normal_indices.append(idx)
+                continue
+            if symbol in ("~", "|"):
+                noise_artifact_count += 1
+                non_normal_indices.append(idx)
+                continue
+            if symbol in VERIFIED_BEAT_SYMBOLS:
+                non_normal_beat_count += 1
+                non_normal_indices.append(idx)
+                continue
+            # Any other non-beat symbol stays tracked honestly as noise/artifact/marker.
+            noise_artifact_count += 1
             non_normal_indices.append(idx)
+        flagged_total = non_normal_beat_count
 
         # Prioritize diverse types: collect first occurrences per symbol, then fill evenly across the record.
         priority_picks: list[int] = []
@@ -310,7 +327,7 @@ def extract_events_and_strips(
         win_flags = quality_info.get("window_flags") or []
         win_s = float(quality_info.get("window_seconds") or 2.0)
         noisy_indices = [i for i, ok in enumerate(win_flags) if not ok]
-        flagged_total += len(noisy_indices)
+        noise_artifact_count += len(noisy_indices)
         for wi in noisy_indices[:4]:
             s0 = int(round((wi * win_s + win_s / 2.0) * fs))
             candidates.append(
@@ -331,8 +348,9 @@ def extract_events_and_strips(
             )
 
     # Always append longest detected R-R interval so the reviewer can visually inspect for missed beats / pauses.
+    # Tracked separately as a derived summary interval, NOT counted as an abnormal beat.
     if longest_rr_seconds is not None and longest_rr_start_sample is not None and longest_rr_end_sample is not None:
-        flagged_total += 1
+        derived_interval_count = 1
         candidates.append(
             {
                 "type": "long_rr_interval",
@@ -417,5 +435,9 @@ def extract_events_and_strips(
             else None
         ),
         "flagged_event_total": int(flagged_total),
+        "non_normal_beat_count": int(non_normal_beat_count),
+        "noise_artifact_count": int(noise_artifact_count),
+        "rhythm_marker_count": int(rhythm_marker_count),
+        "derived_interval_count": int(derived_interval_count),
         "events": events,
     }

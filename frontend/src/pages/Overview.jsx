@@ -97,9 +97,9 @@ export default function Overview({
           meta={`${summary.duration_seconds} s · ${summary.sampling_frequency_hz} Hz · ${summary.channel_count} ch`}
         />
         <MetricCard
-          label="Events requiring review"
-          value={`${events.length}`}
-          meta={`${summary.flagged_event_total ?? events.length} total non-normal / flagged entries`}
+          label="Non-normal beats"
+          value={`${summary.non_normal_beat_count ?? summary.flagged_event_total ?? events.length}`}
+          meta={`${summary.noise_artifact_count ?? 0} noise/artifact · ${summary.rhythm_marker_count ?? 0} rhythm marker · ${events.length} queued`}
         />
         <MetricCard label="Review status" meta={`${reviewedCount} reviewed · ${pendingCount} pending`}>
           <StatusBadge status={summary.report_status || 'pending_review'} />
@@ -176,7 +176,8 @@ export default function Overview({
                 </strong>
               </div>
               <p className="text-[11px] pt-1" style={{ color: '#5E6B75' }}>
-                Signal quality is a heuristic 2-second window estimate, not a clinically validated index.
+                Min/max HR reflect single beat-to-beat intervals, not sustained rates. Signal quality is a heuristic
+                2-second window estimate, not a clinically validated index.
               </p>
             </div>
 
@@ -268,7 +269,10 @@ export default function Overview({
               Priority Events for Review
             </h3>
             <p className="text-xs" style={{ color: '#5E6B75' }}>
-              Showing {Math.min(10, events.length)} of {events.length} extracted strip events (total non-normal/flagged entries in record: {summary.flagged_event_total ?? events.length})
+              Showing {Math.min(10, events.length)} of {events.length} queued strip entries (
+              {summary.non_normal_beat_count ?? summary.flagged_event_total ?? 0} non-normal beats,{' '}
+              {summary.noise_artifact_count ?? 0} noise/artifact, {summary.rhythm_marker_count ?? 0} rhythm markers,{' '}
+              {summary.derived_interval_count ?? 0} longest R–R summary)
             </p>
           </div>
           <button

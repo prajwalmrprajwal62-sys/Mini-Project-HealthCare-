@@ -46,11 +46,25 @@ def test_statistics_events_and_no_invented_confidence() -> None:
     assert 50 < summary["average_heart_rate_bpm"] < 110
     assert summary["minimum_heart_rate_bpm"] <= summary["average_heart_rate_bpm"] <= summary["maximum_heart_rate_bpm"]
     assert summary["number_of_beats"] > 2000
+    assert summary["non_normal_beat_count"] == 34  # 33 'A' + 1 'V' on MIT-BIH 100
+    assert summary["noise_artifact_count"] == 0
+    assert summary["rhythm_marker_count"] == 1
+    assert summary["derived_interval_count"] == 1
     assert summary["longest_rr_seconds"] is not None
     assert len(summary["events"]) > 0
     for ev in summary["events"]:
         assert ev["confidence"] is None
         assert ev["evidence_source"] == "public_annotation"
+
+
+def test_mitdb_119_separates_rhythm_markers_from_pvcs() -> None:
+    rec = load_sample_record("mitdb_119")
+    quality = estimate_signal_quality(rec["signal"], rec["sampling_frequency_hz"])
+    extraction = extract_events_and_strips(rec, quality, max_flagged_events=10)
+    summary = calculate_statistics(rec, extraction, quality)
+    assert summary["non_normal_beat_count"] == 444
+    assert summary["noise_artifact_count"] == 4
+    assert summary["rhythm_marker_count"] == 103
 
 
 def test_validator_passes_deterministic_and_catches_hallucinations() -> None:
@@ -81,6 +95,27 @@ def test_validator_passes_deterministic_and_catches_hallucinations() -> None:
     failed_kn = validate_bilingual_report(summary, draft["english_text"], tampered_kn)
     assert failed_kn["passed"] is False
     assert 212.4 in failed_kn["kannada"]["mismatched_numbers"]
+
+    # Swap min and max HR (both numbers exist in JSON whitelist — field binding MUST catch!)
+    min_hr = summary["minimum_heart_rate_bpm"]
+    max_hr = summary["maximum_heart_rate_bpm"]
+    swapped_en = (
+        draft["english_text"]
+        .replace(f"Minimum beat-to-beat heart rate (single interval): {min_hr} bpm", f"Minimum beat-to-beat heart rate (single interval): {max_hr} bpm")
+        .replace(f"Maximum beat-to-beat heart rate (single interval): {max_hr} bpm", f"Maximum beat-to-beat heart rate (single interval): {min_hr} bpm")
+    )
+    failed_swap_en = validate_bilingual_report(summary, swapped_en, draft["kannada_text"])
+    assert failed_swap_en["passed"] is False
+    assert len(failed_swap_en["english"]["field_mismatches"]) == 2
+
+    swapped_kn = (
+        draft["kannada_text"]
+        .replace(f"ಕನಿಷ್ಠ ಬಡಿತ-ಬಡಿತ ಹೃದಯ ಬಡಿತ (ಒಂದು ಅಂತರ): ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {min_hr}", f"ಕನಿಷ್ಠ ಬಡಿತ-ಬಡಿತ ಹೃದಯ ಬಡಿತ (ಒಂದು ಅಂತರ): ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {max_hr}")
+        .replace(f"ಗರಿಷ್ಠ ಬಡಿತ-ಬಡಿತ ಹೃದಯ ಬಡಿತ (ಒಂದು ಅಂತರ): ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {max_hr}", f"ಗರಿಷ್ಠ ಬಡಿತ-ಬಡಿತ ಹೃದಯ ಬಡಿತ (ಒಂದು ಅಂತರ): ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ {min_hr}")
+    )
+    failed_swap_kn = validate_bilingual_report(summary, draft["english_text"], swapped_kn)
+    assert failed_swap_kn["passed"] is False
+    assert len(failed_swap_kn["kannada"]["field_mismatches"]) == 2
 
     # Remove safety notice
     no_safety = draft["english_text"].replace("It is not a final diagnosis.", "")

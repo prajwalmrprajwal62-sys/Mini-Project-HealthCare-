@@ -291,10 +291,11 @@ def build_print_html(
   <div class="grid">
     <div class="kpi"><div class="kpi-label">Duration / Lead</div><div class="kpi-val">{duration_s} s · {lead}</div></div>
     <div class="kpi"><div class="kpi-label">Sampling Rate</div><div class="kpi-val">{fs} Hz</div></div>
-    <div class="kpi"><div class="kpi-label">Avg / Min / Max HR</div><div class="kpi-val">{avg_hr} / {min_hr} / {max_hr} bpm</div></div>
+    <div class="kpi"><div class="kpi-label">Avg / Min* / Max* HR</div><div class="kpi-val">{avg_hr} / {min_hr} / {max_hr} bpm</div></div>
     <div class="kpi"><div class="kpi-label">Beats / Longest R–R</div><div class="kpi-val">{beats} · {longest_rr_str}</div></div>
   </div>
-  <div style="font-size:10px; color:#5E6B75;">
+  <div style="font-size:9.5px; color:#5E6B75;">
+    *Min/max HR reflect single beat-to-beat intervals, not sustained rates. &nbsp;|&nbsp;
     Signal quality: {html.escape(sig_q_str)} &nbsp;|&nbsp;
     Event source: {ev_ver} (model confidence unavailable for public annotations) &nbsp;|&nbsp;
     Generator: {gen_mode} ({report_ver})

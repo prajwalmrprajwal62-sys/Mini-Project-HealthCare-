@@ -1,11 +1,10 @@
-"""Plain-Python numeric consistency and clinical safety validator for draft reports."""
+"""Plain-Python numeric consistency, field-binding, and clinical safety validator for draft reports."""
 
 from __future__ import annotations
 
 import re
 from typing import Any
 
-# Tokens inside identifiers/timestamps/versions/ISO dates that are metadata rather than clinical quantities.
 _ISO_TS_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})?\b")
 _VERSION_RE = re.compile(r"\b(?:[a-zA-Z0-9]+_)+v\d+(?:\.\d+)?\b|\bv\d+(?:\.\d+)+\b")
 _REC_ID_RE = re.compile(r"\b(?:mitdb|ltafdb|csv|wfdb)_[A-Za-z0-9_-]+\b", re.IGNORECASE)
@@ -29,6 +28,36 @@ FORBIDDEN_DIAGNOSTIC_PHRASES = (
 REQUIRED_EN_SAFETY_MARKERS = ("not a final diagnosis", "cardiologist")
 REQUIRED_KN_SAFETY_MARKERS = ("ಹೃದ್ರೋಗ ತಜ್ಞರು", "ಅಂತಿಮ ರೋಗನಿರ್ಣಯವಲ್ಲ")
 
+# Field-bound patterns tie each numeric value directly to its report label so swapped values
+# (e.g., swapping minimum and maximum heart rate) are caught and blocked immediately.
+EN_FIELD_PATTERNS: list[tuple[str, str]] = [
+    ("duration_seconds", r"Recording duration:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*seconds"),
+    ("sampling_frequency_hz", r"Sampling frequency:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*Hz"),
+    ("average_heart_rate_bpm", r"Average heart rate:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*bpm"),
+    ("minimum_heart_rate_bpm", r"Minimum (?:beat-to-beat|instantaneous) heart rate(?:\s*\([^)]*\))?:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*bpm"),
+    ("maximum_heart_rate_bpm", r"Maximum (?:beat-to-beat|instantaneous) heart rate(?:\s*\([^)]*\))?:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*bpm"),
+    ("number_of_beats", r"Total beats analysed:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("signal_quality", r"Signal quality:\s*(\d+(?:,\d{3})*(?:\.\d+)?)%"),
+    ("longest_rr_seconds", r"Longest detected R[–-]R interval:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*seconds"),
+    ("non_normal_beat_count", r"Non-normal or unclassifiable beats:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("noise_artifact_count", r"Noise or artifact markers:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("rhythm_marker_count", r"Rhythm change markers(?:\s*\([^)]*\))?:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+]
+
+KN_FIELD_PATTERNS: list[tuple[str, str]] = [
+    ("duration_seconds", r"ರೆಕಾರ್ಡಿಂಗ್ ಅವಧಿ:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*ಸೆಕೆಂಡುಗಳು"),
+    ("sampling_frequency_hz", r"ಸ್ಯಾಂಪ್ಲಿಂಗ್ ಆವರ್ತನ:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*Hz"),
+    ("average_heart_rate_bpm", r"ಸರಾಸರಿ ಹೃದಯ ಬಡಿತ:\s*ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("minimum_heart_rate_bpm", r"ಕನಿಷ್ಠ(?:\s+ಬಡಿತ-ಬಡಿತ)? ಹೃದಯ ಬಡಿತ(?:\s*\([^)]*\))?:\s*ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("maximum_heart_rate_bpm", r"ಗರಿಷ್ಠ(?:\s+ಬಡಿತ-ಬಡಿತ)? ಹೃದಯ ಬಡಿತ(?:\s*\([^)]*\))?:\s*ಪ್ರತಿ ನಿಮಿಷಕ್ಕೆ\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("number_of_beats", r"ವಿಶ್ಲೇಷಿಸಿದ ಒಟ್ಟು ಬಡಿತಗಳು:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("signal_quality", r"ಸಿಗ್ನಲ್ ಗುಣಮಟ್ಟ:\s*(\d+(?:,\d{3})*(?:\.\d+)?)%"),
+    ("longest_rr_seconds", r"ಪತ್ತೆಯಾದ ಅತಿ ದೀರ್ಘ R[–-]R ಅಂತರ:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*ಸೆಕೆಂಡುಗಳು"),
+    ("non_normal_beat_count", r"ಅಸಾಮಾನ್ಯ ಅಥವಾ ವರ್ಗೀಕರಿಸಲಾಗದ ಬಡಿತಗಳು:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("noise_artifact_count", r"ಶಬ್ದ ಅಥವಾ ಆರ್ಟಿಫ್ಯಾಕ್ಟ್ ಗುರುತುಗಳು:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("rhythm_marker_count", r"ಲಯ ಬದಲಾವಣೆ ಗುರುತುಗಳು(?:\s*\([^)]*\))?:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+]
+
 
 def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
     """Build the exact whitelist of numeric values permitted from the verified JSON."""
@@ -39,7 +68,6 @@ def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
             return
         if isinstance(val, (int, float)):
             allowed.add(float(val))
-            # Allow clean trailing-zero string equivalents (e.g., 30.0 vs 30).
             allowed.add(round(float(val), 4))
 
     for key in (
@@ -54,6 +82,10 @@ def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
         "minute_hr_max_bpm",
         "number_of_beats",
         "normal_beat_count",
+        "non_normal_beat_count",
+        "noise_artifact_count",
+        "rhythm_marker_count",
+        "derived_interval_count",
         "rr_interval_count",
         "longest_rr_seconds",
         "longest_rr_start_seconds",
@@ -74,7 +106,6 @@ def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
         _add(ev.get("sample"))
         _add(ev.get("confidence"))
 
-    # Allow numeric record name tokens (e.g., "100" when recording_id is "mitdb_100").
     rec_name = str(data.get("record_name", ""))
     for match in _NUMBER_RE.findall(rec_name):
         _add(float(match.replace(",", "")))
@@ -83,21 +114,16 @@ def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
 
 
 def _extract_body_numbers(text: str, data: dict[str, Any]) -> list[float]:
-    """Extract clinical/quantitative numbers while ignoring ISO timestamps, IDs, and version tags."""
     cleaned = _ISO_TS_RE.sub(" ", text)
     cleaned = _VERSION_RE.sub(" ", cleaned)
     cleaned = _EVENT_ID_RE.sub(" ", cleaned)
     cleaned = _REC_ID_RE.sub(" ", cleaned)
 
-    # Also ignore the exact literal recording_id / dataset version strings (e.g., v1.0.0 already stripped).
     rec_id = str(data.get("recording_id", ""))
     if rec_id:
         cleaned = cleaned.replace(rec_id, " ")
 
-    # Ignore plain markdown numbered-heading prefixes at line start like "1. Recording information"
-    lines: list[str] = []
-    for line in cleaned.splitlines():
-        lines.append(re.sub(r"^\s*\d{1,2}\.\s+", "", line))
+    lines = [re.sub(r"^\s*\d{1,2}\.\s+", "", line) for line in cleaned.splitlines()]
     cleaned = "\n".join(lines)
 
     nums: list[float] = []
@@ -110,10 +136,31 @@ def _extract_body_numbers(text: str, data: dict[str, Any]) -> list[float]:
 
 
 def _matches_allowed(value: float, allowed: set[float]) -> bool:
-    for ref in allowed:
-        if abs(value - ref) <= _ROUND_TOL:
-            return True
-    return False
+    return any(abs(value - ref) <= _ROUND_TOL for ref in allowed)
+
+
+def _check_field_bindings(
+    text: str,
+    data: dict[str, Any],
+    patterns: list[tuple[str, str]],
+) -> tuple[int, int, list[str]]:
+    checked = 0
+    matched = 0
+    mismatches: list[str] = []
+    for field_key, pattern in patterns:
+        expected = data.get(field_key)
+        if expected is None or isinstance(expected, bool):
+            continue
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match is None:
+            continue
+        checked += 1
+        found_val = float(match.group(1).replace(",", ""))
+        if abs(found_val - float(expected)) <= _ROUND_TOL:
+            matched += 1
+        else:
+            mismatches.append(f"{field_key}: expected {expected}, found {found_val}")
+    return checked, matched, mismatches
 
 
 def _validate_single_language(
@@ -131,6 +178,11 @@ def _validate_single_language(
         else:
             mismatched.append(num)
 
+    field_patterns = EN_FIELD_PATTERNS if language == "en" else KN_FIELD_PATTERNS
+    fields_checked, fields_matched, field_mismatches = _check_field_bindings(
+        text, data, field_patterns
+    )
+
     lower_text = text.lower()
     forbidden_found = [
         phrase for phrase in FORBIDDEN_DIAGNOSTIC_PHRASES if phrase in lower_text
@@ -141,7 +193,6 @@ def _validate_single_language(
     else:
         safety_present = all(marker in text for marker in REQUIRED_KN_SAFETY_MARKERS)
 
-    # Verify core mandatory metrics appear in text if present in verified JSON.
     missing_core: list[str] = []
     for key, label in (
         ("average_heart_rate_bpm", "average heart rate"),
@@ -156,11 +207,15 @@ def _validate_single_language(
         "numbers_checked": len(extracted),
         "numbers_matched": len(matched),
         "mismatched_numbers": sorted(set(mismatched)),
+        "fields_checked": fields_checked,
+        "fields_matched": fields_matched,
+        "field_mismatches": field_mismatches,
         "missing_core_metrics": missing_core,
         "safety_statement_present": safety_present,
         "forbidden_phrases_found": forbidden_found,
         "passed": (
             len(mismatched) == 0
+            and len(field_mismatches) == 0
             and safety_present
             and len(forbidden_found) == 0
             and len(missing_core) == 0
@@ -173,13 +228,15 @@ def validate_bilingual_report(
     english_text: str,
     kannada_text: str,
 ) -> dict[str, Any]:
-    """Validate both English and Kannada report drafts strictly against verified source JSON."""
+    """Validate both English and Kannada drafts for whitelist numbers, field bindings, and safety."""
     allowed = _collect_allowed_numbers(data)
     en_res = _validate_single_language(english_text, allowed, data, "en")
     kn_res = _validate_single_language(kannada_text, allowed, data, "kn")
 
     total_checked = en_res["numbers_checked"] + kn_res["numbers_checked"]
     total_matched = en_res["numbers_matched"] + kn_res["numbers_matched"]
+    total_fields_checked = en_res["fields_checked"] + kn_res["fields_checked"]
+    total_fields_matched = en_res["fields_matched"] + kn_res["fields_matched"]
     consistency_pct = (
         round(100.0 * total_matched / total_checked, 1) if total_checked > 0 else 100.0
     )
@@ -189,6 +246,10 @@ def validate_bilingual_report(
         issues.append(f"English report has unverified number(s): {en_res['mismatched_numbers']}")
     if kn_res["mismatched_numbers"]:
         issues.append(f"Kannada report has unverified number(s): {kn_res['mismatched_numbers']}")
+    if en_res["field_mismatches"]:
+        issues.append(f"English field mismatch: {'; '.join(en_res['field_mismatches'])}")
+    if kn_res["field_mismatches"]:
+        issues.append(f"Kannada field mismatch: {'; '.join(kn_res['field_mismatches'])}")
     if en_res["missing_core_metrics"]:
         issues.append(f"English report is missing core metric(s): {', '.join(en_res['missing_core_metrics'])}")
     if kn_res["missing_core_metrics"]:
@@ -207,6 +268,8 @@ def validate_bilingual_report(
         "numeric_consistency_percent": consistency_pct,
         "total_numbers_checked": total_checked,
         "total_numbers_matched": total_matched,
+        "total_fields_checked": total_fields_checked,
+        "total_fields_matched": total_fields_matched,
         "allowed_values_count": len(allowed),
         "english": en_res,
         "kannada": kn_res,

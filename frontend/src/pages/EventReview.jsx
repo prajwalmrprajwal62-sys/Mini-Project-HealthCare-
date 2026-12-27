@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Info } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Info } from 'lucide-react'
 import StatusBadge from '../components/StatusBadge'
+import { api } from '../services/api'
 import {
   UI_STRINGS,
   formatSecondsToClock,
   humanizeEvidenceSource,
   humanizeSignalQuality,
 } from '../data/i18n'
+
+const PAGE_SIZE = 25
 
 export default function EventReview({
   language,
@@ -18,23 +21,47 @@ export default function EventReview({
 }) {
   const t = UI_STRINGS[language] || UI_STRINGS.en
   const [filterStatus, setFilterStatus] = useState('all')
+  const [page, setPage] = useState(0)
   const [comment, setComment] = useState('')
   const [saving, setSaving] = useState(false)
   const [feedback, setFeedback] = useState('')
+  const [stripOverride, setStripOverride] = useState({})
+  const [stripLoading, setStripLoading] = useState(false)
 
   const filteredEvents = useMemo(() => {
     if (filterStatus === 'all') return events
     return events.filter((e) => e.review_status === filterStatus)
   }, [events, filterStatus])
 
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages - 1)
+  const pageEvents = useMemo(() => {
+    const start = safePage * PAGE_SIZE
+    return filteredEvents.slice(start, start + PAGE_SIZE)
+  }, [filteredEvents, safePage])
+
   const activeEvent = useMemo(() => {
     return (
       events.find((e) => e.id === selectedEventId) ||
+      pageEvents[0] ||
       filteredEvents[0] ||
       events[0] ||
       null
     )
-  }, [events, filteredEvents, selectedEventId])
+  }, [events, pageEvents, filteredEvents, selectedEventId])
+
+  useEffect(() => {
+    if (!selectedEventId) return
+    const idx = filteredEvents.findIndex((e) => e.id === selectedEventId)
+    if (idx >= 0) {
+      const targetPage = Math.floor(idx / PAGE_SIZE)
+      setPage(targetPage)
+    }
+  }, [selectedEventId, filteredEvents])
+
+  useEffect(() => {
+    setPage(0)
+  }, [filterStatus, summary?.recording_id])
 
   useEffect(() => {
     if (activeEvent) {
@@ -42,6 +69,29 @@ export default function EventReview({
       setFeedback('')
     }
   }, [activeEvent?.id, activeEvent?.reviewer_comment])
+
+  useEffect(() => {
+    if (!activeEvent) return
+    if (activeEvent.strip_path || stripOverride[activeEvent.id]) return
+    let cancelled = false
+    setStripLoading(true)
+    api
+      .getEventDetail(activeEvent.id)
+      .then((detail) => {
+        if (!cancelled && detail?.strip_path) {
+          setStripOverride((prev) => ({ ...prev, [activeEvent.id]: detail.strip_path }))
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setStripLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeEvent?.id, activeEvent?.strip_path, stripOverride])
+
+  const activeStripPath = activeEvent ? activeEvent.strip_path || stripOverride[activeEvent.id] || null : null
 
   const handleAction = async (nextStatus) => {
     if (!activeEvent) return
@@ -96,13 +146,13 @@ export default function EventReview({
               </div>
             </div>
 
-            <div className="max-h-[620px] overflow-y-auto divide-y" style={{ borderColor: '#EEF2F5' }}>
-              {filteredEvents.length === 0 ? (
+            <div className="max-h-[560px] overflow-y-auto divide-y" style={{ borderColor: '#EEF2F5' }}>
+              {pageEvents.length === 0 ? (
                 <div className="p-4 text-xs" style={{ color: '#5E6B75' }}>
                   No events match this filter.
                 </div>
               ) : (
-                filteredEvents.map((ev) => {
+                pageEvents.map((ev) => {
                   const selected = activeEvent && ev.id === activeEvent.id
                   return (
                     <button
@@ -136,6 +186,33 @@ export default function EventReview({
                 })
               )}
             </div>
+            {filteredEvents.length > PAGE_SIZE && (
+              <div
+                className="px-3.5 py-2.5 border-t flex items-center justify-between text-xs"
+                style={{ borderColor: '#E8EEF2', backgroundColor: '#F5F7F8', color: '#5E6B75' }}
+              >
+                <button
+                  type="button"
+                  disabled={safePage === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  className="clinical-btn-secondary px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                </button>
+                <span className="tabular-nums">
+                  {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, filteredEvents.length)} of{' '}
+                  {filteredEvents.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages - 1}
+                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  className="clinical-btn-secondary px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right panel: ECG strip + metadata + review controls */}
@@ -161,13 +238,20 @@ export default function EventReview({
 
                   {/* Real Matplotlib ECG evidence strip */}
                   <div className="p-4 bg-white">
-                    {activeEvent.strip_path ? (
+                    {activeStripPath ? (
                       <div className="border rounded p-2" style={{ borderColor: '#D9E1E6' }}>
                         <img
-                          src={activeEvent.strip_path}
+                          src={activeStripPath}
                           alt={`ECG strip for ${activeEvent.label} at ${activeEvent.time_seconds} seconds`}
                           className="w-full h-auto block"
                         />
+                      </div>
+                    ) : stripLoading ? (
+                      <div
+                        className="h-44 border rounded flex items-center justify-center text-xs"
+                        style={{ borderColor: '#D9E1E6', color: '#5E6B75' }}
+                      >
+                        Rendering ECG strip on demand…
                       </div>
                     ) : (
                       <div

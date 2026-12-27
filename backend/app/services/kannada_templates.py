@@ -94,7 +94,13 @@ def render_kannada_draft(data: dict[str, Any], review_status: str = "pending_rev
     noise_count = data.get("noise_artifact_count", 0)
     rhythm_markers = data.get("rhythm_marker_count", 0)
     derived_intervals = data.get("derived_interval_count", 0)
-    events = data.get("events", [])
+    all_events = data.get("events", [])
+    priority_limit = int(data.get("report_priority_count") or 24)
+    with_strips = [e for e in all_events if e.get("strip_path")]
+    events = sorted(
+        (with_strips[:priority_limit] if with_strips else all_events[:priority_limit]),
+        key=lambda e: (e.get("time_seconds", 0), e.get("type", "")),
+    )
     ev_source = EVIDENCE_SOURCE_KN.get(
         str(data.get("evidence_source", "")), NOT_AVAILABLE_KN
     )

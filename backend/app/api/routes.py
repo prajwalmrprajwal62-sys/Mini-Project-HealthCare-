@@ -35,6 +35,7 @@ from ..services.llm_report_service import (
 from ..services.pdf_export import build_print_html, export_report_pdf
 from ..services.pipeline import (
     build_live_summary,
+    ensure_event_strip,
     get_events_for_recording,
     get_recording_row,
     get_report_row,
@@ -363,34 +364,48 @@ def get_waveform(
 
 
 @router.get("/recordings/{recording_id}/events")
-def list_recording_events(recording_id: str) -> dict[str, Any]:
+def list_recording_events(
+    recording_id: str,
+    offset: int = Query(0, ge=0),
+    limit: int | None = Query(None, ge=1, le=2000),
+    status: str | None = Query(None),
+) -> dict[str, Any]:
     with connect() as conn:
         row = get_recording_row(conn, recording_id)
         if row is None:
             raise HTTPException(status_code=404, detail=f"Recording '{recording_id}' not found.")
-        events = get_events_for_recording(conn, recording_id)
+        all_events = get_events_for_recording(conn, recording_id)
+        filtered = (
+            [e for e in all_events if e["review_status"] == status]
+            if status and status != "all"
+            else all_events
+        )
+        paged = filtered[offset : offset + limit] if limit is not None else filtered[offset:]
         return {
             "recording_id": recording_id,
             "evidence_source": row["evidence_source"],
             "event_source_version": row["event_source_version"],
-            "events": events,
+            "events": paged,
+            "total": len(filtered),
+            "offset": offset,
+            "limit": limit,
             "counts": {
-                "total": len(events),
-                "pending": sum(1 for e in events if e["review_status"] == "pending"),
-                "reviewed": sum(1 for e in events if e["review_status"] != "pending"),
+                "total": len(all_events),
+                "pending": sum(1 for e in all_events if e["review_status"] == "pending"),
+                "reviewed": sum(1 for e in all_events if e["review_status"] != "pending"),
+                "strips_predrawn": sum(1 for e in all_events if e.get("strip_path")),
             },
         }
 
 
 @router.get("/events/{event_id}")
 def get_event_detail(event_id: str) -> dict[str, Any]:
-    with connect() as conn:
-        row = conn.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
-        if row is None:
-            raise HTTPException(status_code=404, detail=f"Event '{event_id}' not found.")
-        item = dict(row)
-        item["metadata"] = json.loads(item.pop("metadata_json") or "{}")
-        return item
+    try:
+        return ensure_event_strip(event_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ECGLoadError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/events/{event_id}/review")

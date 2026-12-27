@@ -92,6 +92,7 @@ def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
         "signal_quality",
         "flagged_event_total",
         "events_extracted_count",
+        "report_priority_count",
     ):
         _add(data.get(key))
 

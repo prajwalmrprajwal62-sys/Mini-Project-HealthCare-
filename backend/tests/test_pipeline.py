@@ -39,7 +39,7 @@ def test_load_mitdb_100_and_invalid() -> None:
 def test_statistics_events_and_no_invented_confidence() -> None:
     rec = load_sample_record("mitdb_100")
     quality = estimate_signal_quality(rec["signal"], rec["sampling_frequency_hz"])
-    extraction = extract_events_and_strips(rec, quality, max_flagged_events=10)
+    extraction = extract_events_and_strips(rec, quality, max_flagged_events=24)
     summary = calculate_statistics(rec, extraction, quality)
 
     assert summary["duration_seconds"] > 1790
@@ -51,7 +51,8 @@ def test_statistics_events_and_no_invented_confidence() -> None:
     assert summary["rhythm_marker_count"] == 1
     assert summary["derived_interval_count"] == 1
     assert summary["longest_rr_seconds"] is not None
-    assert len(summary["events"]) > 0
+    assert len(summary["events"]) == 36  # ALL events stored (34 beats + 1 rhythm marker + 1 RR_MAX)
+    assert sum(1 for e in summary["events"] if e["strip_path"]) == 24
     for ev in summary["events"]:
         assert ev["confidence"] is None
         assert ev["evidence_source"] == "public_annotation"
@@ -60,11 +61,13 @@ def test_statistics_events_and_no_invented_confidence() -> None:
 def test_mitdb_119_separates_rhythm_markers_from_pvcs() -> None:
     rec = load_sample_record("mitdb_119")
     quality = estimate_signal_quality(rec["signal"], rec["sampling_frequency_hz"])
-    extraction = extract_events_and_strips(rec, quality, max_flagged_events=10)
+    extraction = extract_events_and_strips(rec, quality, max_flagged_events=24)
     summary = calculate_statistics(rec, extraction, quality)
     assert summary["non_normal_beat_count"] == 444
     assert summary["noise_artifact_count"] == 4
     assert summary["rhythm_marker_count"] == 103
+    assert len(summary["events"]) == 552
+    assert sum(1 for e in summary["events"] if e["strip_path"]) == 24
 
 
 def test_validator_passes_deterministic_and_catches_hallucinations() -> None:
@@ -182,9 +185,17 @@ def test_api_end_to_end() -> None:
         assert wf.status_code == 200
         assert len(wf.json()["points"]) > 100
 
-        events = client.get("/api/recordings/mitdb_100/events").json()["events"]
-        assert len(events) > 0
-        first_id = events[0]["id"]
+        events_payload = client.get("/api/recordings/mitdb_100/events?offset=0&limit=25").json()
+        assert events_payload["total"] == 36
+        assert len(events_payload["events"]) == 25
+        all_events = client.get("/api/recordings/mitdb_100/events").json()["events"]
+        assert len(all_events) == 36
+        unrendered = [e for e in all_events if not e["strip_path"]]
+        assert len(unrendered) == 12
+        rendered_detail = client.get(f"/api/events/{unrendered[0]['id']}")
+        assert rendered_detail.status_code == 200
+        assert rendered_detail.json()["strip_path"] is not None
+        first_id = all_events[0]["id"]
 
         rev = client.post(
             f"/api/events/{first_id}/review",

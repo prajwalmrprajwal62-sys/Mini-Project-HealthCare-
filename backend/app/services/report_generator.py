@@ -26,6 +26,13 @@ def _fmt(value: Any) -> str:
     return str(value)
 
 
+def _select_report_priority_events(events: list[dict[str, Any]], limit: int = 24) -> list[dict[str, Any]]:
+    """List pre-drawn/priority events in the draft report so large records (e.g., 119) stay concise."""
+    with_strips = [e for e in events if e.get("strip_path")]
+    chosen = with_strips[:limit] if with_strips else events[:limit]
+    return sorted(chosen, key=lambda e: (e.get("time_seconds", 0), e.get("type", "")))
+
+
 def generate_english_report(data: dict[str, Any], review_status: str = "pending_review") -> str:
     """Populate the deterministic English draft strictly from verified JSON fields."""
     rec_id = data.get("recording_id", "Not available")
@@ -63,7 +70,8 @@ def generate_english_report(data: dict[str, Any], review_status: str = "pending_
     noise_count = data.get("noise_artifact_count", 0)
     rhythm_markers = data.get("rhythm_marker_count", 0)
     derived_intervals = data.get("derived_interval_count", 0)
-    events = data.get("events", [])
+    priority_limit = int(data.get("report_priority_count") or 24)
+    events = _select_report_priority_events(data.get("events", []), limit=priority_limit)
     ev_source = EVIDENCE_SOURCE_EN.get(
         str(data.get("evidence_source", "")), "Not available"
     )

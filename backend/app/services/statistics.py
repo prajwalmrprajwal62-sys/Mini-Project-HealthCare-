@@ -30,6 +30,7 @@ def compute_source_hash(payload: dict[str, Any]) -> str:
         "noise_artifact_count": payload.get("noise_artifact_count"),
         "rhythm_marker_count": payload.get("rhythm_marker_count"),
         "derived_interval_count": payload.get("derived_interval_count"),
+        "report_priority_count": payload.get("report_priority_count"),
         "flagged_event_total": payload.get("flagged_event_total"),
         "longest_rr_seconds": payload.get("longest_rr_seconds"),
         "longest_rr_start_seconds": payload.get("longest_rr_start_seconds"),
@@ -140,6 +141,10 @@ def calculate_statistics(
         "rhythm_marker_count": int(extraction.get("rhythm_marker_count", 0)),
         "derived_interval_count": int(extraction.get("derived_interval_count", 0)),
         "events_extracted_count": len(events_public),
+        "report_priority_count": min(
+            24,
+            sum(1 for e in events_public if e.get("strip_path")) or len(events_public),
+        ),
         "evidence_source": extraction["evidence_source"],
         "event_source_version": extraction["event_source_version"],
         "events": events_public,

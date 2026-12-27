@@ -146,12 +146,88 @@ def save_ecg_strip(
     return f"/outputs/strips/{output_path.name}"
 
 
+def _pick_predrawn_indices(candidates: list[dict[str, Any]], max_predrawn_strips: int) -> set[int]:
+    """Choose up to max_predrawn_strips diverse candidates (always including RR_MAX) for upfront rendering."""
+    if len(candidates) <= max_predrawn_strips:
+        return set(range(len(candidates)))
+
+    picked: list[int] = []
+    # Reserve slot for longest detected R-R interval so it is always ready.
+    for i, item in enumerate(candidates):
+        if item.get("annotation_symbol") == "RR_MAX":
+            picked.append(i)
+            break
+
+    budget = max_predrawn_strips
+    seen_by_symbol: dict[str, int] = Counter()
+    picked_set = set(picked)
+
+    # First pass: up to 4 examples per symbol for diversity.
+    for i, item in enumerate(candidates):
+        if i in picked_set or len(picked) >= budget:
+            continue
+        sym = str(item.get("annotation_symbol") or item.get("type"))
+        if seen_by_symbol[sym] < 4:
+            picked.append(i)
+            picked_set.add(i)
+            seen_by_symbol[sym] += 1
+
+    # Second pass: evenly sample remaining slots across the recording.
+    if len(picked) < budget:
+        remaining = [i for i in range(len(candidates)) if i not in picked_set]
+        slots = budget - len(picked)
+        if remaining:
+            if len(remaining) <= slots:
+                picked.extend(remaining)
+            else:
+                steps = np.linspace(0, len(remaining) - 1, slots, dtype=int)
+                picked.extend(remaining[p] for p in steps)
+
+    return set(picked)
+
+
+def render_event_strip_image(
+    signal: np.ndarray,
+    fs: float,
+    event: dict[str, Any],
+    units: str = "mV",
+) -> str:
+    """Render an ECG strip PNG for a single stored event dict on demand."""
+    display_signal = bandpass_filter(signal, fs, low_hz=0.5, high_hz=40.0)
+    recording_id = event["recording_id"]
+    suffix = event["id"].split("-")[-1]
+    strip_path = STRIPS_DIR / f"{recording_id}_{suffix}.png"
+    meta = event.get("metadata") or {}
+    t_s = float(event["time_seconds"])
+    subtitle = f"t = {t_s:.2f} s ({format_timestamp(t_s)})"
+    if event["type"] == "long_rr_interval" and meta.get("rr_seconds") is not None:
+        subtitle += f"  •  interval = {meta['rr_seconds']:.3f} s"
+    sym = event.get("annotation_symbol")
+    if sym and sym != "RR_MAX":
+        subtitle += f"  •  symbol: {sym}"
+    span_end_sample = None
+    if event.get("end_time_seconds") is not None and event["type"] == "long_rr_interval":
+        span_end_sample = int(round(float(event["end_time_seconds"]) * fs))
+    accent = "#B7791F" if event["type"] in {"noisy_segment", "unknown_annotation", "long_rr_interval"} else "#B54747"
+    return save_ecg_strip(
+        signal=display_signal,
+        fs=fs,
+        center_sample=int(event["sample"]),
+        output_path=strip_path,
+        title=event["label"],
+        subtitle=subtitle,
+        accent_color=accent,
+        span_end_sample=span_end_sample,
+        units=units,
+    )
+
+
 def extract_events_and_strips(
     record: dict[str, Any],
     quality_info: dict[str, Any],
     max_flagged_events: int = 24,
 ) -> dict[str, Any]:
-    """Extract beat locations, symbol counts, longest detected R-R interval, and priority ECG strips."""
+    """Store ALL flagged/annotated events; pre-draw PNG strips for up to max_flagged_events."""
     recording_id = record["recording_id"]
     signal = np.asarray(record["signal"], dtype=np.float64)
     fs = float(record["sampling_frequency_hz"])
@@ -234,32 +310,7 @@ def extract_events_and_strips(
             non_normal_indices.append(idx)
         flagged_total = non_normal_beat_count
 
-        # Prioritize diverse types: collect first occurrences per symbol, then fill evenly across the record.
-        priority_picks: list[int] = []
-        seen_by_symbol: dict[str, int] = Counter()
-        reserve_for_longest = 1 if longest_rr_seconds is not None else 0
-        budget = max(1, max_flagged_events - reserve_for_longest)
-
-        # First pass: up to 4 examples per distinct symbol so PVC, APB, noise, fusion all appear.
         for idx in non_normal_indices:
-            sym = ann_symbols[idx]
-            if seen_by_symbol[sym] < 4 and len(priority_picks) < budget:
-                priority_picks.append(idx)
-                seen_by_symbol[sym] += 1
-
-        # Second pass: evenly sample remaining slots from non_normal_indices.
-        if len(priority_picks) < budget and len(non_normal_indices) > len(priority_picks):
-            picked_set = set(priority_picks)
-            remaining = [idx for idx in non_normal_indices if idx not in picked_set]
-            slots = budget - len(priority_picks)
-            if len(remaining) <= slots:
-                priority_picks.extend(remaining)
-            else:
-                step_positions = np.linspace(0, len(remaining) - 1, slots, dtype=int)
-                priority_picks.extend(remaining[p] for p in step_positions)
-
-        priority_picks = sorted(set(priority_picks))
-        for idx in priority_picks:
             sample = int(ann_samples[idx])
             symbol = ann_symbols[idx]
             aux_note = ann_aux[idx].strip() if idx < len(ann_aux) else ""
@@ -298,7 +349,7 @@ def extract_events_and_strips(
                 long_thresh = max(1.25, 1.45 * med_rr)
                 long_positions = np.flatnonzero((rr_all >= long_thresh) & (rr_all <= 5.0))
                 flagged_total += len(long_positions)
-                for pos in long_positions[: max_flagged_events - 1]:
+                for pos in long_positions:
                     s0 = int(beat_samples[pos])
                     s1 = int(beat_samples[pos + 1])
                     dur = round(float((s1 - s0) / fs), 3)
@@ -328,7 +379,7 @@ def extract_events_and_strips(
         win_s = float(quality_info.get("window_seconds") or 2.0)
         noisy_indices = [i for i, ok in enumerate(win_flags) if not ok]
         noise_artifact_count += len(noisy_indices)
-        for wi in noisy_indices[:4]:
+        for wi in noisy_indices:
             s0 = int(round((wi * win_s + win_s / 2.0) * fs))
             candidates.append(
                 {
@@ -378,29 +429,32 @@ def extract_events_and_strips(
         )
 
     candidates.sort(key=lambda item: (item["time_seconds"], item["type"]))
+    predrawn_indices = _pick_predrawn_indices(candidates, max_flagged_events)
 
     events: list[dict[str, Any]] = []
     for idx, item in enumerate(candidates, start=1):
         event_id = f"{recording_id}-ev-{idx:03d}"
-        strip_filename = f"{recording_id}_{event_id.split('-')[-1]}.png"
-        strip_path = STRIPS_DIR / strip_filename
-        subtitle = f"t = {item['time_seconds']:.2f} s ({format_timestamp(item['time_seconds'])})"
-        if item["type"] == "long_rr_interval" and item["metadata"].get("rr_seconds") is not None:
-            subtitle += f"  •  interval = {item['metadata']['rr_seconds']:.3f} s"
-        if item["annotation_symbol"] and item["annotation_symbol"] != "RR_MAX":
-            subtitle += f"  •  symbol: {item['annotation_symbol']}"
+        strip_url: str | None = None
+        if (idx - 1) in predrawn_indices:
+            strip_filename = f"{recording_id}_{event_id.split('-')[-1]}.png"
+            strip_path = STRIPS_DIR / strip_filename
+            subtitle = f"t = {item['time_seconds']:.2f} s ({format_timestamp(item['time_seconds'])})"
+            if item["type"] == "long_rr_interval" and item["metadata"].get("rr_seconds") is not None:
+                subtitle += f"  •  interval = {item['metadata']['rr_seconds']:.3f} s"
+            if item["annotation_symbol"] and item["annotation_symbol"] != "RR_MAX":
+                subtitle += f"  •  symbol: {item['annotation_symbol']}"
 
-        strip_url = save_ecg_strip(
-            signal=display_signal,
-            fs=fs,
-            center_sample=item["sample"],
-            output_path=strip_path,
-            title=item["label"],
-            subtitle=subtitle,
-            accent_color=item["accent_color"],
-            span_end_sample=item["span_end_sample"],
-            units=units,
-        )
+            strip_url = save_ecg_strip(
+                signal=display_signal,
+                fs=fs,
+                center_sample=item["sample"],
+                output_path=strip_path,
+                title=item["label"],
+                subtitle=subtitle,
+                accent_color=item["accent_color"],
+                span_end_sample=item["span_end_sample"],
+                units=units,
+            )
 
         events.append(
             {

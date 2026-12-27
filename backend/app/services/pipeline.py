@@ -15,7 +15,7 @@ from ..config import (
 )
 from ..db import connect, log_audit, utc_now_iso
 from .data_loader import load_recording_from_row
-from .event_extractor import extract_events_and_strips
+from .event_extractor import extract_events_and_strips, render_event_strip_image
 from .llm_report_service import generate_report_with_optional_llm
 from .preprocessing import estimate_signal_quality, slice_waveform_envelope
 from .report_validator import validate_bilingual_report
@@ -348,6 +348,52 @@ def get_waveform_window(
         "points": points,
         "markers": markers,
     }
+
+
+def ensure_event_strip(event_id: str) -> dict[str, Any]:
+    """Return an event dict, rendering its PNG strip on demand if not pre-drawn."""
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
+        if row is None:
+            raise KeyError(f"Event '{event_id}' not found.")
+        event = dict(row)
+        event["metadata"] = json.loads(event.pop("metadata_json") or "{}")
+        existing_strip = event.get("strip_path")
+        if existing_strip:
+            strip_file = Path(existing_strip).name
+            from ..config import STRIPS_DIR
+            if (STRIPS_DIR / strip_file).exists():
+                return event
+        rec_row = get_recording_row(conn, event["recording_id"])
+        if rec_row is None:
+            raise KeyError(f"Recording '{event['recording_id']}' not found.")
+
+    recording_id = event["recording_id"]
+    cached = _SIGNAL_CACHE.get(recording_id)
+    if cached is None:
+        record = load_recording_from_row(rec_row)
+        cached = {
+            "signal": record["signal"],
+            "fs": float(record["sampling_frequency_hz"]),
+            "units": record.get("units", "mV"),
+            "lead_name": record.get("lead_name", "Lead 1"),
+            "duration_seconds": round(float(len(record["signal"]) / float(record["sampling_frequency_hz"])), 2),
+        }
+        _cache_signal(recording_id, cached)
+
+    strip_url = render_event_strip_image(
+        signal=cached["signal"],
+        fs=cached["fs"],
+        event=event,
+        units=cached["units"],
+    )
+    with connect() as conn:
+        conn.execute(
+            "UPDATE events SET strip_path = ? WHERE id = ?",
+            (strip_url, event_id),
+        )
+    event["strip_path"] = strip_url
+    return event
 
 
 def validate_existing_report(

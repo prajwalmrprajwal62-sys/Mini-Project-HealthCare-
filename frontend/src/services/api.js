@@ -54,8 +54,14 @@ export const api = {
         startS,
       )}&end_s=${encodeURIComponent(endS)}&max_points=${maxPoints}`,
     ),
-  getEvents: (recordingId) =>
-    request(`/recordings/${encodeURIComponent(recordingId)}/events`),
+  getEvents: (recordingId, offset = 0, limit = null, status = 'all') => {
+    const params = new URLSearchParams({ offset: String(offset) })
+    if (limit !== null) params.set('limit', String(limit))
+    if (status && status !== 'all') params.set('status', status)
+    return request(`/recordings/${encodeURIComponent(recordingId)}/events?${params.toString()}`)
+  },
+  getEventDetail: (eventId) =>
+    request(`/events/${encodeURIComponent(eventId)}`),
   reviewEvent: (eventId, reviewStatus, reviewerComment) =>
     request(`/events/${encodeURIComponent(eventId)}/review`, {
       method: 'POST',

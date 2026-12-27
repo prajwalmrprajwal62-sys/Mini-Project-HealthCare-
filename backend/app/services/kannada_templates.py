@@ -35,6 +35,8 @@ EVENT_LABEL_KN: dict[str, str] = {
     "possible_atrial_premature_beat": "ಸಂಭಾವ್ಯ ಏಟ್ರಿಯಲ್ ಅಕಾಲಿಕ ಬಡಿತ",
     "possible_supraventricular_beat": "ಸಂಭಾವ್ಯ ಸುಪ್ರಾವೆಂಟ್ರಿಕ್ಯುಲರ್ ಬಡಿತ",
     "fusion_beat": "ಸಂಯೋಜಿತ (ಫ್ಯೂಷನ್) ಬಡಿತ — ಟಿಪ್ಪಣಿ",
+    "ventricular_escape_beat": "ವೆಂಟ್ರಿಕ್ಯುಲರ್ ಎಸ್ಕೇಪ್ ಬಡಿತ — ಟಿಪ್ಪಣಿ",
+    "escape_beat": "ಎಸ್ಕೇಪ್ ಬಡಿತ — ಟಿಪ್ಪಣಿ",
     "noisy_segment": "ಶಬ್ದಯುಕ್ತ ಭಾಗ / ಸಿಗ್ನಲ್ ಗುಣಮಟ್ಟ ಬದಲಾವಣೆ",
     "long_rr_interval": "ಪತ್ತೆಯಾದ ದೀರ್ಘ R–R ಅಂತರ",
     "unknown_annotation": "ಅಜ್ಞಾತ ಅಥವಾ ವರ್ಗೀಕರಿಸಲಾಗದ ಬಡಿತ",

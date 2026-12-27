@@ -296,3 +296,12 @@ def test_upload_blocked_when_allow_upload_false(monkeypatch: pytest.MonkeyPatch)
         )
         assert resp.status_code == 403
         assert "local version only" in resp.json()["detail"].lower()
+
+
+def test_symbol_map_beat_codes_and_escape_beat() -> None:
+    from app.services.event_extractor import SYMBOL_MAP
+
+    for code in ("r", "e", "j", "n", "?", "E"):
+        assert code in SYMBOL_MAP
+    assert SYMBOL_MAP["E"][0] == "ventricular_escape_beat"
+    assert SYMBOL_MAP["E"][0] != "possible_premature_ventricular_beat"

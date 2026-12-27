@@ -121,3 +121,19 @@ def test_llm_service_accepts_safe_summary_and_rejects_bad_plain_and_json(monkeyp
     assert "rejected_fallback_deterministic" in rejected["llm_status"]
     assert "DRAFT ECG REPORT" in rejected["english_text"]
     assert "ಕರಡು ECG ವರದಿ" in rejected["kannada_text"]
+
+
+def test_words_outside_the_list_and_missing_values_are_rejected():
+    from app.services.draft_checker import check_draft, fill
+
+    base = "The average heart rate was {avg_hr} bpm. "
+    for extra in ("Everything looks fine.", "The patient is doing well.",
+                  "The heart is seriously unwell.", "There were premature beats."):
+        assert check_draft(base + extra), extra
+    assert check_draft("The average heart rate was {avg_hr} bpm, which is reassuring.")
+    try:
+        fill(base, {"avg_hr": None})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a missing value must not be printed")

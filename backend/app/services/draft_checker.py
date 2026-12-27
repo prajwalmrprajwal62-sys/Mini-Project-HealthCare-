@@ -18,6 +18,12 @@ NUMBER_WORDS = (r"\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleve
                 r"fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|"
                 r"ninety|hundred|thousand|million|dozen|couple|once|twice|thrice|half|quarter|single|pair|"
                 r"multiple|several|few|many|numerous|frequent|occasional|rare)\b")
+# Only these words may appear around the placeholders. Anything else is rejected.
+ALLOWED_WORDS = frozenset(
+    "a an the and of in for at with to was were is are had has there this recording ecg heart rate "
+    "average mean lowest minimum highest maximum total analysed analyzed beats beat per minute minutes "
+    "bpm seconds second duration lasted lasts longest interval gap between rr r possible flagged "
+    "annotated supraventricular ventricular premature detected recorded observed".split())
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 
 
@@ -48,11 +54,15 @@ def check_draft(text):
     plain = PLACEHOLDER.sub(" ", text).lower()
     if re.search(BANNED, plain):
         problems.append("banned wording")
+    if set(re.findall(r"[a-z]+", plain)) - ALLOWED_WORDS:
+        problems.append("unexpected word")
     if re.search(NUMBER_WORDS, plain):
         problems.append("number word")
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
         found = PLACEHOLDER.findall(sentence)
         words = PLACEHOLDER.sub(" ", sentence).lower()
+        if words.strip(" .!?") and not found:
+            problems.append("sentence without a value")
         if len(found) > 1:
             problems.append("two placeholders in one sentence")
         for name in found:
@@ -72,4 +82,6 @@ def check_draft(text):
 def fill(text, values):
     if check_draft(text):
         raise ValueError("draft rejected")
+    if any(values.get(name) is None for name in PLACEHOLDER.findall(text)):
+        raise ValueError("value not available")
     return PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), text)

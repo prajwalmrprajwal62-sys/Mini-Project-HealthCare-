@@ -15,6 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PORT=10000 \
     LLM_ENABLED=false \
+    ALLOW_UPLOAD=false \
     PDF_BROWSER_PATH=/usr/bin/chromium
 
 # Install headless Chromium + fontconfig + Noto/Lohit Kannada fonts for clean PDF export.

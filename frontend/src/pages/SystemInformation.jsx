@@ -27,6 +27,8 @@ export default function SystemInformation({ language, health, datasetsPayload })
   const t = UI_STRINGS[language] || UI_STRINGS.en
   const sys = datasetsPayload?.system || {}
   const llm = health?.llm || sys?.llm || {}
+  const evaluation = datasetsPayload?.evaluation || null
+  const ds2 = evaluation?.ds2_totals || null
 
   return (
     <div className="space-y-5">
@@ -125,6 +127,55 @@ export default function SystemInformation({ language, health, datasetsPayload })
           </p>
         </div>
       </div>
+
+      {/* Timing-rule Evaluation (DS2 totals from outputs/eval.json) */}
+      {ds2 && (
+        <div className="clinical-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b flex flex-wrap items-baseline justify-between gap-2" style={{ borderColor: '#E8EEF2' }}>
+            <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
+              MIT-BIH DS2 Timing-Rule Evaluation
+            </h2>
+            <span className="text-xs tabular-nums" style={{ color: '#5E6B75' }}>
+              Threshold T = {Number(evaluation.chosen_threshold_T).toFixed(2)} (selected by best F1 on DS1 only; 22 test records, paced records excluded)
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse tabular-nums">
+              <thead>
+                <tr style={{ backgroundColor: '#F5F7F8', color: '#5E6B75' }}>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>TP</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>FP</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>FN</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>TN</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Sensitivity</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Specificity</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>PPV</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="py-2.5 px-4 font-semibold" style={{ color: '#17324D' }}>{ds2.tp}</td>
+                  <td className="py-2.5 px-4">{ds2.fp}</td>
+                  <td className="py-2.5 px-4">{ds2.fn}</td>
+                  <td className="py-2.5 px-4">{ds2.tn}</td>
+                  <td className="py-2.5 px-4 font-semibold" style={{ color: '#17324D' }}>
+                    {(Number(ds2.sensitivity) * 100).toFixed(2)}%
+                  </td>
+                  <td className="py-2.5 px-4 font-semibold" style={{ color: '#17324D' }}>
+                    {(Number(ds2.specificity) * 100).toFixed(2)}%
+                  </td>
+                  <td className="py-2.5 px-4 font-semibold" style={{ color: '#17324D' }}>
+                    {(Number(ds2.ppv) * 100).toFixed(2)}%
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="px-5 py-2.5 border-t text-xs" style={{ borderColor: '#EEF2F5', color: '#5E6B75', backgroundColor: '#FAFBFB' }}>
+            Tests a timing rule on annotated beat positions. It does not test beat detection and is not a diagnosis.
+          </div>
+        </div>
+      )}
 
       {/* Limitations */}
       <div className="clinical-card p-5">

@@ -17,6 +17,7 @@ frontend/dist/
 # Runtime SQLite & generated outputs (keep directory structure via .gitkeep or README)
 backend/cardioreport.db
 backend/cardioreport.db-*
+data/eval/
 data/uploads/
 outputs/plots/*.png
 outputs/strips/*.png

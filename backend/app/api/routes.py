@@ -78,6 +78,13 @@ def health() -> dict[str, Any]:
 @router.get("/datasets")
 def get_datasets() -> dict[str, Any]:
     bundled_ids = [item["recording_id"] for item in config.SAMPLE_CATALOG]
+    eval_path = config.OUTPUTS_DIR / "eval.json"
+    evaluation = None
+    if eval_path.exists():
+        try:
+            evaluation = json.loads(eval_path.read_text(encoding="utf-8"))
+        except Exception:
+            evaluation = None
     return {
         "notice": "Public research data only. No SJICSR or hospital patient data is included.",
         "datasets": [
@@ -116,6 +123,7 @@ def get_datasets() -> dict[str, Any]:
             },
         ],
         "glossary": BILINGUAL_GLOSSARY,
+        "evaluation": evaluation,
         "system": {
             "app_version": config.APP_VERSION_LABEL,
             "pipeline": "ECG input → preprocessing → event extraction → verified JSON → report → reviewer approval",

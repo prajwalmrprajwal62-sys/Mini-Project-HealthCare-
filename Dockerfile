@@ -33,6 +33,7 @@ RUN pip install --no-cache-dir -r ./backend/requirements.txt
 
 COPY backend/app ./backend/app
 COPY data ./data
+COPY outputs/eval.json ./outputs/eval.json
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 RUN mkdir -p outputs/plots outputs/strips outputs/json outputs/reports data/uploads

@@ -366,6 +366,7 @@ def export_report_pdf(
         browser,
         "--headless=new",
         "--disable-gpu",
+        "--disable-dev-shm-usage",
         "--no-sandbox",
         "--no-pdf-header-footer",
         f"--print-to-pdf={pdf_path}",

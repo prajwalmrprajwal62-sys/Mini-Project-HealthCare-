@@ -21,8 +21,18 @@ from .preprocessing import estimate_signal_quality, slice_waveform_envelope
 from .report_validator import validate_bilingual_report
 from .statistics import calculate_statistics
 
-# Lightweight in-memory waveform cache so slicing/zooming stays instant without re-reading disk.
+# Lightweight bounded in-memory waveform cache so RAM stays low on small containers (e.g. Render 512 MB).
 _SIGNAL_CACHE: dict[str, dict[str, Any]] = {}
+_MAX_CACHE_ITEMS = 2
+
+
+def _cache_signal(recording_id: str, payload: dict[str, Any]) -> None:
+    if recording_id in _SIGNAL_CACHE:
+        _SIGNAL_CACHE.pop(recording_id)
+    elif len(_SIGNAL_CACHE) >= _MAX_CACHE_ITEMS:
+        oldest = next(iter(_SIGNAL_CACHE))
+        _SIGNAL_CACHE.pop(oldest, None)
+    _SIGNAL_CACHE[recording_id] = payload
 
 
 def seed_sample_catalog() -> None:
@@ -143,13 +153,16 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
     summary = calculate_statistics(record, extraction, quality_info)
 
     # Cache signal for fast interactive waveform zooming.
-    _SIGNAL_CACHE[recording_id] = {
-        "signal": signal,
-        "fs": fs,
-        "units": record.get("units", "mV"),
-        "lead_name": record.get("lead_name", "Lead 1"),
-        "duration_seconds": summary["duration_seconds"],
-    }
+    _cache_signal(
+        recording_id,
+        {
+            "signal": signal,
+            "fs": fs,
+            "units": record.get("units", "mV"),
+            "lead_name": record.get("lead_name", "Lead 1"),
+            "duration_seconds": summary["duration_seconds"],
+        },
+    )
 
     # Write verified JSON artifact to outputs/json/
     json_path = JSON_OUTPUT_DIR / f"{recording_id}.json"
@@ -301,7 +314,7 @@ def get_waveform_window(
             "lead_name": record.get("lead_name", "Lead 1"),
             "duration_seconds": round(float(len(record["signal"]) / float(record["sampling_frequency_hz"])), 2),
         }
-        _SIGNAL_CACHE[recording_id] = cached
+        _cache_signal(recording_id, cached)
 
     points = slice_waveform_envelope(
         cached["signal"], cached["fs"], start_s=start_s, end_s=end_s, max_points=max_points

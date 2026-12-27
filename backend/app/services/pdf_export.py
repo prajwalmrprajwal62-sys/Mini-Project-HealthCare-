@@ -130,7 +130,7 @@ def build_print_html(
 <meta charset="utf-8" />
 <title>{APP_NAME} — {rec_id}</title>
 <style>
-  @page {{ size: A4; margin: 14mm; }}
+  @page {{ size: A4; margin: 12mm; }}
   * {{ box-sizing: border-box; }}
   body {{
     margin: 0;
@@ -227,13 +227,13 @@ def build_print_html(
     white-space: pre-wrap;
     word-wrap: break-word;
     font-family: 'Inter', 'Segoe UI', 'Nirmala UI', 'Noto Sans Kannada', Arial, sans-serif;
-    font-size: 9.2px;
-    line-height: 1.42;
+    font-size: 8.6px;
+    line-height: 1.36;
     background: #FAFBFB;
     border: 1px solid #D9E1E6;
-    padding: 8px 10px;
+    padding: 7px 10px;
     border-radius: 3px;
-    margin: 0 0 8px 0;
+    margin: 0 0 6px 0;
   }}
   .strip-card {{
     border: 1px solid #D9E1E6;

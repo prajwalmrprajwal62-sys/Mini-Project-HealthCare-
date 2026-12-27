@@ -17,7 +17,7 @@ from ..config import (
     EVENT_SOURCE_VERSION_PEAK,
     STRIPS_DIR,
 )
-from .preprocessing import bandpass_filter, window_quality_label
+from .preprocessing import bandpass_filter, effective_bandpass_label, window_quality_label
 
 # Verified MIT-BIH Arrhythmia Database symbols (Moody & Mark 2001).
 # Non-normal rhythm/beat symbols are framed conservatively as possible/annotated events.
@@ -87,6 +87,7 @@ def save_ecg_strip(
     after_s: float = 2.5,
     span_end_sample: int | None = None,
     units: str = "mV",
+    filter_label: str | None = None,
 ) -> str:
     """Save a crisp clinical-style ECG strip image with thin grid and true time axis."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,6 +145,17 @@ def save_ecg_strip(
         ax.spines[spine].set_color("#D9E1E6")
 
     ax.set_title(f"{title}   |   {subtitle}", loc="left", fontsize=9.2, fontweight="bold", color="#263238", pad=8)
+    label_text = filter_label or effective_bandpass_label(fs, len(signal), low_hz=0.5, high_hz=40.0)
+    ax.text(
+        1.0,
+        -0.27,
+        label_text,
+        transform=ax.transAxes,
+        ha="right",
+        va="top",
+        fontsize=7.3,
+        color="#5E6B75",
+    )
 
     plt.tight_layout()
     fig.savefig(output_path, facecolor="#FFFFFF", bbox_inches="tight")
@@ -199,6 +211,7 @@ def render_event_strip_image(
 ) -> str:
     """Render an ECG strip PNG for a single stored event dict on demand."""
     display_signal = bandpass_filter(signal, fs, low_hz=0.5, high_hz=40.0)
+    filter_label = effective_bandpass_label(fs, len(signal), low_hz=0.5, high_hz=40.0)
     recording_id = event["recording_id"]
     suffix = event["id"].split("-")[-1]
     strip_path = STRIPS_DIR / f"{recording_id}_{suffix}.png"
@@ -224,6 +237,7 @@ def render_event_strip_image(
         accent_color=accent,
         span_end_sample=span_end_sample,
         units=units,
+        filter_label=filter_label,
     )
 
 
@@ -241,6 +255,7 @@ def extract_events_and_strips(
 
     # Use bandpass filtered waveform only for strip clarity when signal has DC offset/drift.
     display_signal = bandpass_filter(signal, fs, low_hz=0.5, high_hz=40.0)
+    strip_filter_label = effective_bandpass_label(fs, len(signal), low_hz=0.5, high_hz=40.0)
 
     if has_annotations:
         evidence_source = "public_annotation"
@@ -459,6 +474,7 @@ def extract_events_and_strips(
                 accent_color=item["accent_color"],
                 span_end_sample=item["span_end_sample"],
                 units=units,
+                filter_label=strip_filter_label,
             )
 
         events.append(

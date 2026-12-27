@@ -305,3 +305,10 @@ def test_symbol_map_beat_codes_and_escape_beat() -> None:
         assert code in SYMBOL_MAP
     assert SYMBOL_MAP["E"][0] == "ventricular_escape_beat"
     assert SYMBOL_MAP["E"][0] != "possible_premature_ventricular_beat"
+
+
+def test_strip_filter_label() -> None:
+    from app.services.preprocessing import effective_bandpass_label
+
+    assert "0.5–40 Hz" in effective_bandpass_label(360.0, 650000)
+    assert "0.5–29 Hz" in effective_bandpass_label(60.0, 6000)

@@ -13,6 +13,26 @@ SIGNAL_QUALITY_METHOD = (
 )
 
 
+def effective_bandpass_label(
+    fs: float,
+    signal_length: int | None = None,
+    low_hz: float = 0.5,
+    high_hz: float = 40.0,
+) -> str:
+    """Return the exact true filter label applied by bandpass_filter."""
+    nyquist = fs / 2.0
+    if signal_length is not None and signal_length < max(32, int(fs)):
+        return "Unfiltered waveform (segment too short for bandpass)"
+    if nyquist <= low_hz + 1.0:
+        return "Median-centred only (sampling rate too low for bandpass)"
+    safe_high = min(high_hz, nyquist - 1.0)
+    if safe_high <= low_hz:
+        return "Median-centred only (sampling rate too low for bandpass)"
+    hi_str = f"{int(safe_high)}" if abs(safe_high - round(safe_high)) < 1e-6 else f"{safe_high:.1f}"
+    lo_str = f"{int(low_hz)}" if abs(low_hz - round(low_hz)) < 1e-6 else f"{low_hz:.1f}"
+    return f"Filtered waveform: {lo_str}–{hi_str} Hz Butterworth bandpass"
+
+
 def bandpass_filter(
     signal: np.ndarray,
     fs: float,

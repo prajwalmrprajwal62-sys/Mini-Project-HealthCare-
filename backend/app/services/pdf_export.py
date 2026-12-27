@@ -72,6 +72,7 @@ def build_print_html(
     gen_mode = html.escape(str(report.get("generator_mode", "deterministic")))
     report_ver = html.escape(str(report.get("report_version", "deterministic_v1")))
     ev_ver = html.escape(str(summary.get("event_source_version", "annotation_baseline_v1")))
+    unreviewed_beats = html.escape(str(summary.get("unreviewed_flagged_beat_count", 0)))
     comment = html.escape(str(report.get("reviewer_comment") or "None recorded."))
     en_text = html.escape(str(report.get("english_text", "")))
     kn_text = html.escape(str(report.get("kannada_text", "")))
@@ -296,6 +297,7 @@ def build_print_html(
   </div>
   <div style="font-size:9.5px; color:#5E6B75;">
     *Min/max HR reflect single beat-to-beat intervals, not sustained rates. &nbsp;|&nbsp;
+    Unreviewed flagged beats: <strong>{unreviewed_beats}</strong> &nbsp;|&nbsp;
     Signal quality: {html.escape(sig_q_str)} &nbsp;|&nbsp;
     Event source: {ev_ver} (model confidence unavailable for public annotations) &nbsp;|&nbsp;
     Generator: {gen_mode} ({report_ver})

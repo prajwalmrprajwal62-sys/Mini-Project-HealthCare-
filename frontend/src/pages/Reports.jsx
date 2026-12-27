@@ -429,12 +429,21 @@ export default function Reports({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() =>
+                  onClick={() => {
+                    const unreviewed = summary.unreviewed_flagged_beat_count ?? 0
+                    if (
+                      unreviewed > 0 &&
+                      !window.confirm(
+                        `${unreviewed} flagged beat(s) have not been reviewed yet. Confirm approval of this research draft?`,
+                      )
+                    ) {
+                      return
+                    }
                     runAction(
                       () => api.approveReport(recordingId, comment),
                       'Report status updated to Approved (simulated research-prototype sign-off).',
                     )
-                  }
+                  }}
                   className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
                 >
                   Approve report

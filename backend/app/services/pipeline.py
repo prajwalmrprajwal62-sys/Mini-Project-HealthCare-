@@ -120,6 +120,11 @@ def build_live_summary(conn: sqlite3.Connection, recording_id: str) -> dict[str,
     summary["events_extracted_count"] = len(events)
     summary["events_reviewed_count"] = sum(1 for e in events if e["review_status"] != "pending")
     summary["events_pending_count"] = sum(1 for e in events if e["review_status"] == "pending")
+    non_beat_types = {"noisy_segment", "flagged_rhythm_event", "long_rr_interval"}
+    flagged_beats = [e for e in events if e.get("type") not in non_beat_types]
+    summary["unreviewed_flagged_beat_count"] = sum(
+        1 for e in flagged_beats if e.get("review_status") == "pending"
+    )
 
     report = get_report_row(conn, recording_id)
     if report:

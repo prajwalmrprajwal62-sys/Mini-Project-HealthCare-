@@ -40,6 +40,7 @@ EN_FIELD_PATTERNS: list[tuple[str, str]] = [
     ("signal_quality", r"Signal quality:\s*(\d+(?:,\d{3})*(?:\.\d+)?)%"),
     ("longest_rr_seconds", r"Longest detected R[–-]R interval:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*seconds"),
     ("non_normal_beat_count", r"Non-normal or unclassifiable beats:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("unreviewed_flagged_beat_count", r"Unreviewed flagged beats:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
     ("noise_artifact_count", r"Noise or artifact markers:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
     ("rhythm_marker_count", r"Rhythm change markers(?:\s*\([^)]*\))?:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
 ]
@@ -54,6 +55,7 @@ KN_FIELD_PATTERNS: list[tuple[str, str]] = [
     ("signal_quality", r"ಸಿಗ್ನಲ್ ಗುಣಮಟ್ಟ:\s*(\d+(?:,\d{3})*(?:\.\d+)?)%"),
     ("longest_rr_seconds", r"ಪತ್ತೆಯಾದ ಅತಿ ದೀರ್ಘ R[–-]R ಅಂತರ:\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*ಸೆಕೆಂಡುಗಳು"),
     ("non_normal_beat_count", r"ಅಸಾಮಾನ್ಯ ಅಥವಾ ವರ್ಗೀಕರಿಸಲಾಗದ ಬಡಿತಗಳು:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
+    ("unreviewed_flagged_beat_count", r"ಪರಿಶೀಲಿಸದ ಗುರುತಿಸಿದ ಬಡಿತಗಳು:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
     ("noise_artifact_count", r"ಶಬ್ದ ಅಥವಾ ಆರ್ಟಿಫ್ಯಾಕ್ಟ್ ಗುರುತುಗಳು:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
     ("rhythm_marker_count", r"ಲಯ ಬದಲಾವಣೆ ಗುರುತುಗಳು(?:\s*\([^)]*\))?:\s*(\d+(?:,\d{3})*(?:\.\d+)?)"),
 ]
@@ -83,6 +85,7 @@ def _collect_allowed_numbers(data: dict[str, Any]) -> set[float]:
         "number_of_beats",
         "normal_beat_count",
         "non_normal_beat_count",
+        "unreviewed_flagged_beat_count",
         "noise_artifact_count",
         "rhythm_marker_count",
         "derived_interval_count",

@@ -91,6 +91,7 @@ def render_kannada_draft(data: dict[str, Any], review_status: str = "pending_rev
         longest_line = f"ಪತ್ತೆಯಾದ ಅತಿ ದೀರ್ಘ R–R ಅಂತರ: {NOT_AVAILABLE_KN}."
 
     non_normal_beats = data.get("non_normal_beat_count", data.get("flagged_event_total", 0))
+    unreviewed_beats = data.get("unreviewed_flagged_beat_count", non_normal_beats)
     noise_count = data.get("noise_artifact_count", 0)
     rhythm_markers = data.get("rhythm_marker_count", 0)
     derived_intervals = data.get("derived_interval_count", 0)
@@ -144,6 +145,7 @@ def render_kannada_draft(data: dict[str, Any], review_status: str = "pending_rev
 
 ಗುರುತಿಸಿದ ಅಥವಾ ಟಿಪ್ಪಣಿ ಮಾಡಿದ ಘಟನೆಗಳು
 ಅಸಾಮಾನ್ಯ ಅಥವಾ ವರ್ಗೀಕರಿಸಲಾಗದ ಬಡಿತಗಳು: {non_normal_beats}
+ಪರಿಶೀಲಿಸದ ಗುರುತಿಸಿದ ಬಡಿತಗಳು: {unreviewed_beats}
 ಶಬ್ದ ಅಥವಾ ಆರ್ಟಿಫ್ಯಾಕ್ಟ್ ಗುರುತುಗಳು: {noise_count}
 ಲಯ ಬದಲಾವಣೆ ಗುರುತುಗಳು (ಮಾಹಿತಿಗಾಗಿ ಮಾತ್ರ; ಅಸಾಮಾನ್ಯ ಬಡಿತಗಳಲ್ಲ): {rhythm_markers}
 ಲೆಕ್ಕಹಾಕಿದ ದೀರ್ಘ R–R ಸಾರಾಂಶ ಅಂತರಗಳು: {derived_intervals}

@@ -662,7 +662,11 @@ def approve_report(recording_id: str, body: ReportActionRequest) -> dict[str, An
             conn,
             action="report_approved",
             recording_id=recording_id,
-            details={"note": "Simulated research-prototype approval by reviewer.", "comment": comment},
+            details={
+                "note": "Simulated research-prototype approval by reviewer.",
+                "comment": comment,
+                "unreviewed_flagged_beats_at_approval": summary.get("unreviewed_flagged_beat_count", 0),
+            },
         )
         updated = get_report_row(conn, recording_id)
     return {"report": updated}

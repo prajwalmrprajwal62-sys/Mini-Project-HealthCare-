@@ -208,6 +208,8 @@ def test_api_end_to_end() -> None:
         assert rep_res.status_code == 200
         rep = rep_res.json()["report"]
         assert rep["validation"]["passed"] is True
+        assert "Unreviewed flagged beats: 34" in rep["english_text"]
+        assert "ಪರಿಶೀಲಿಸದ ಗುರುತಿಸಿದ ಬಡಿತಗಳು: 34" in rep["kannada_text"]
 
         # Reject invalid edit approval
         bad_save = client.post(

@@ -140,6 +140,7 @@ def calculate_statistics(
         "noise_artifact_count": int(extraction.get("noise_artifact_count", 0)),
         "rhythm_marker_count": int(extraction.get("rhythm_marker_count", 0)),
         "derived_interval_count": int(extraction.get("derived_interval_count", 0)),
+        "unreviewed_flagged_beat_count": int(extraction.get("non_normal_beat_count", 0)),
         "events_extracted_count": len(events_public),
         "report_priority_count": min(
             24,

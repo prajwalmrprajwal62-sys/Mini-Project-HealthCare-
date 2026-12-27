@@ -67,6 +67,7 @@ def generate_english_report(data: dict[str, Any], review_status: str = "pending_
         minute_hr_line = "One-minute mean heart-rate range: Not available."
 
     non_normal_beats = data.get("non_normal_beat_count", data.get("flagged_event_total", 0))
+    unreviewed_beats = data.get("unreviewed_flagged_beat_count", non_normal_beats)
     noise_count = data.get("noise_artifact_count", 0)
     rhythm_markers = data.get("rhythm_marker_count", 0)
     derived_intervals = data.get("derived_interval_count", 0)
@@ -117,6 +118,7 @@ Signal quality: {sig_q_line}
 
 FLAGGED OR ANNOTATED EVENTS
 Non-normal or unclassifiable beats: {non_normal_beats}
+Unreviewed flagged beats: {unreviewed_beats}
 Noise or artifact markers: {noise_count}
 Rhythm change markers (informational, not counted as abnormal beats): {rhythm_markers}
 Derived summary intervals (longest R–R): {derived_intervals}

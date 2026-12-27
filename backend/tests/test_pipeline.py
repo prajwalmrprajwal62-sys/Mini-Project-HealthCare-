@@ -252,3 +252,28 @@ def test_api_end_to_end() -> None:
             files=[("files", ("notes.txt", b"not an ecg", "text/plain"))],
         )
         assert bad_up.status_code == 400
+
+
+def test_event_review_resets_approved_report() -> None:
+    with TestClient(app) as client:
+        client.post("/api/recordings/mitdb_100/process")
+        events = client.get("/api/recordings/mitdb_100/events").json()["events"]
+        assert len(events) > 0
+        ev_id = events[0]["id"]
+
+        approved = client.post(
+            "/api/reports/mitdb_100/approve",
+            json={"reviewer_comment": "Initial sign-off."},
+        )
+        assert approved.status_code == 200
+        assert approved.json()["report"]["report_status"] == "approved"
+
+        rev = client.post(
+            f"/api/events/{ev_id}/review",
+            json={"review_status": "needs_further_review", "reviewer_comment": "Re-examining."},
+        )
+        assert rev.status_code == 200
+        assert rev.json()["report_reset_to_pending"] is True
+
+        rep_after = client.get("/api/reports/mitdb_100").json()["report"]
+        assert rep_after["report_status"] == "pending_review"

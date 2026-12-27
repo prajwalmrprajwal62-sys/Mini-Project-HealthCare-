@@ -423,6 +423,25 @@ def review_event(event_id: str, body: EventReviewRequest) -> dict[str, Any]:
             """,
             (body.review_status, body.reviewer_comment.strip(), now, event_id),
         )
+        # Never leave a report "approved" after an underlying event decision changes.
+        rep_row = conn.execute(
+            "SELECT report_status FROM reports WHERE recording_id = ?",
+            (existing["recording_id"],),
+        ).fetchone()
+        report_reset = False
+        if rep_row is not None and rep_row["report_status"] == "approved":
+            conn.execute(
+                "UPDATE reports SET report_status = 'pending_review', updated_at = ? WHERE recording_id = ?",
+                (now, existing["recording_id"]),
+            )
+            log_audit(
+                conn,
+                action="report_reset_after_event_review",
+                recording_id=existing["recording_id"],
+                event_id=event_id,
+                details={"previous_status": "approved", "new_status": "pending_review"},
+            )
+            report_reset = True
         log_audit(
             conn,
             action="event_reviewed",
@@ -431,12 +450,13 @@ def review_event(event_id: str, body: EventReviewRequest) -> dict[str, Any]:
             details={
                 "review_status": body.review_status,
                 "comment_present": bool(body.reviewer_comment.strip()),
+                "report_reset_to_pending": report_reset,
             },
         )
         updated = conn.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
         item = dict(updated)
         item["metadata"] = json.loads(item.pop("metadata_json") or "{}")
-        return {"event": item}
+        return {"event": item, "report_reset_to_pending": report_reset}
 
 
 @router.get("/reports/{recording_id}")

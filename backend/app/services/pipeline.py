@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,7 @@ from .data_loader import load_recording_from_row
 from .event_extractor import extract_events_and_strips, render_event_strip_image
 from .llm_report_service import generate_report_with_optional_llm
 from .preprocessing import estimate_signal_quality, slice_waveform_envelope
-from .report_validator import validate_bilingual_report
+from .report_validator import EN_FIELD_PATTERNS, KN_FIELD_PATTERNS, validate_bilingual_report
 from .statistics import calculate_statistics
 
 # Lightweight bounded in-memory waveform cache so RAM stays low on small containers (e.g. Render 512 MB).
@@ -138,6 +139,28 @@ def build_live_summary(conn: sqlite3.Connection, recording_id: str) -> dict[str,
     return summary
 
 
+def refresh_unreviewed_count(conn: sqlite3.Connection, recording_id: str) -> None:
+    """Update only the 'unreviewed beats' number in the stored draft, keeping reviewer edits."""
+    summary = build_live_summary(conn, recording_id)
+    report = get_report_row(conn, recording_id)
+    if summary is None or report is None:
+        return
+    count = str(summary.get("unreviewed_flagged_beat_count", 0))
+    texts = []
+    for column, patterns in (("english_text", EN_FIELD_PATTERNS), ("kannada_text", KN_FIELD_PATTERNS)):
+        pattern = dict(patterns)["unreviewed_flagged_beat_count"]
+        texts.append(re.sub(
+            pattern,
+            lambda m: m.string[m.start(0):m.start(1)] + count + m.string[m.end(1):m.end(0)],
+            report[column],
+            flags=re.IGNORECASE,
+        ))
+    conn.execute(
+        "UPDATE reports SET english_text = ?, kannada_text = ? WHERE recording_id = ?",
+        (*texts, recording_id),
+    )
+
+
 def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[str, Any]:
     """Load, preprocess, extract events/strips, compute stats, persist JSON & draft report."""
     with connect() as conn:
@@ -214,7 +237,12 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
             ),
         )
 
-        # Replace extracted events for this recording on reprocessing.
+        # Replace extracted events, keeping the reviewer's decisions (matched by beat, not list position).
+        saved = conn.execute(
+            "SELECT sample, annotation_symbol, review_status, reviewer_comment, reviewed_at FROM events "
+            "WHERE recording_id = ? AND (review_status != 'pending' OR reviewer_comment != '')",
+            (recording_id,),
+        ).fetchall()
         conn.execute("DELETE FROM events WHERE recording_id = ?", (recording_id,))
         for ev in extraction["events"]:
             conn.execute(
@@ -259,7 +287,6 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
                 generator_mode = excluded.generator_mode,
                 report_version = excluded.report_version,
                 report_status = 'pending_review',
-                reviewer_comment = '',
                 validation_json = excluded.validation_json,
                 source_json_hash = excluded.source_json_hash,
                 ai_summary = excluded.ai_summary,
@@ -282,6 +309,14 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
                 now,
             ),
         )
+
+        conn.executemany(
+            "UPDATE events SET review_status = ?, reviewer_comment = ?, reviewed_at = ? "
+            "WHERE recording_id = ? AND sample = ? AND annotation_symbol IS ?",
+            [(r["review_status"], r["reviewer_comment"], r["reviewed_at"],
+              recording_id, r["sample"], r["annotation_symbol"]) for r in saved],
+        )
+        refresh_unreviewed_count(conn, recording_id)
 
         log_audit(
             conn,

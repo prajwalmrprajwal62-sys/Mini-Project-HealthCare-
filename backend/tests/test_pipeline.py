@@ -312,3 +312,26 @@ def test_strip_filter_label() -> None:
 
     assert "0.5–40 Hz" in effective_bandpass_label(360.0, 650000)
     assert "0.5–29 Hz" in effective_bandpass_label(60.0, 6000)
+
+
+def test_review_approve_and_reprocess_flow() -> None:
+    url = "/api/reports/mitdb_100"
+    with TestClient(app) as client:
+        client.post("/api/recordings/mitdb_100/process")
+        client.post(f"{url}/generate", json={})
+        listed = client.get("/api/recordings/mitdb_100/events", params={"limit": 1000}).json()["events"]
+        beat = next(e for e in listed if e["annotation_symbol"] == "A")
+        review = f"/api/events/{beat['id']}/review"
+        client.post(review, json={"review_status": "confirmed_for_review", "reviewer_comment": "checked"})
+        assert client.post(f"{url}/approve", json={}).status_code == 200
+
+        client.post("/api/recordings/mitdb_100/process")
+        again = client.get("/api/recordings/mitdb_100/events", params={"limit": 1000}).json()["events"]
+        kept = next(e for e in again if e["sample"] == beat["sample"])
+        assert (kept["review_status"], kept["reviewer_comment"]) == ("confirmed_for_review", "checked")
+        assert client.post(f"{url}/approve", json={}).status_code == 200
+
+        client.post(f"{url}/request-review?reprocess=true", json={})
+        assert client.post(f"{url}/approve", json={}).status_code == 409
+        client.post("/api/recordings/mitdb_100/process")
+        assert client.post(review, json={"review_status": "pending", "reviewer_comment": ""}).status_code == 200

@@ -41,6 +41,7 @@ from ..services.pipeline import (
     get_report_row,
     get_waveform_window,
     process_recording,
+    refresh_unreviewed_count,
     validate_existing_report,
 )
 from ..services.report_validator import validate_bilingual_report
@@ -467,6 +468,7 @@ def review_event(event_id: str, body: EventReviewRequest) -> dict[str, Any]:
                 "report_reset_to_pending": report_reset,
             },
         )
+        refresh_unreviewed_count(conn, existing["recording_id"])
         updated = conn.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
         item = dict(updated)
         item["metadata"] = json.loads(item.pop("metadata_json") or "{}")
@@ -647,6 +649,8 @@ def approve_report(recording_id: str, body: ReportActionRequest) -> dict[str, An
         report = get_report_row(conn, recording_id)
         if summary is None or report is None:
             raise HTTPException(status_code=404, detail=f"Report for '{recording_id}' not found.")
+        if report["report_status"] == "requires_reprocessing":
+            raise HTTPException(status_code=409, detail="Marked for reprocessing. Reprocess the record first.")
         if report["source_json_hash"] != summary.get("source_json_hash"):
             raise HTTPException(
                 status_code=409,

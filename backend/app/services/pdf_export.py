@@ -149,8 +149,9 @@ def build_print_html(
     padding: 7px 12px;
     font-size: 10px;
     font-weight: 600;
-    margin-bottom: 14px;
+    margin: 14px 0 6px 0;
     border-radius: 3px;
+    page-break-inside: avoid;
   }}
   .header {{
     border-bottom: 2px solid #17324D;
@@ -274,8 +275,6 @@ def build_print_html(
 </style>
 </head>
 <body>
-  <div class="banner">{SAFETY_STATEMENT_EN}</div>
-
   <div class="header">
     <div>
       <p class="brand">{APP_NAME}</p>
@@ -307,13 +306,11 @@ def build_print_html(
   <pre class="report-text">{en_text}</pre>
 
   <div class="page-break"></div>
-  <div class="banner">{SAFETY_STATEMENT_EN}</div>
 
   <h2>3. Kannada Draft Report (ಕರಡು ECG ವರದಿ)</h2>
   <pre class="report-text" lang="kn">{kn_text}</pre>
 
   <div class="page-break"></div>
-  <div class="banner">{SAFETY_STATEMENT_EN}</div>
 
   <h2>4. Flagged or Annotated Events</h2>
   <table>
@@ -337,8 +334,10 @@ def build_print_html(
   <h2>6. Reviewer Comment</h2>
   <div class="note-box">{comment}</div>
 
+  <div class="banner">{SAFETY_STATEMENT_EN}</div>
+
   <div class="footer">
-    <span>{SAFETY_STATEMENT_EN}</span>
+    <span>{APP_NAME}</span>
     <span>Source: Public de-identified ECG data · Generator: {report_ver}</span>
   </div>
 </body>

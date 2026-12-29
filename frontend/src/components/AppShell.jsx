@@ -139,8 +139,6 @@ export default function AppShell({
 
       {/* Main content column */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <PrototypeBanner text={t.safetyBanner} />
-
         {/* Calm top header */}
         <header
           className="px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20"
@@ -269,6 +267,7 @@ export default function AppShell({
         </div>
 
         <main className="flex-1 p-5 lg:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
+        <PrototypeBanner text={t.safetyBanner} />
       </div>
     </div>
   )

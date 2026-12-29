@@ -1,3 +1,25 @@
+import { KN_PATTERNS, KN_TEXT } from './kn'
+
+let uiLanguage = 'en'
+export function setUiLanguage(language) {
+  uiLanguage = language
+}
+
+// Translate a string shown on screen. Unknown strings are returned unchanged.
+export function tr(text, vars) {
+  if (text === null || text === undefined) return text
+  let out = String(text)
+  if (uiLanguage === 'kn') {
+    if (Object.prototype.hasOwnProperty.call(KN_TEXT, out)) out = KN_TEXT[out]
+    else {
+      const hit = KN_PATTERNS.find(([pattern]) => pattern.test(out))
+      if (hit) out = out.replace(hit[0], hit[1])
+    }
+  }
+  if (vars) out = out.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match))
+  return out
+}
+
 export const UI_STRINGS = {
   en: {
     appName: 'CardioReport-Kannada',
@@ -84,14 +106,14 @@ export function formatDurationLabel(seconds) {
 }
 
 export function humanizeEvidenceSource(source) {
-  if (source === 'public_annotation') return 'Public annotation'
-  if (source === 'signal_peak_detector') return 'Peak detector (v0)'
-  return source || 'Not available'
+  if (source === 'public_annotation') return tr('Public annotation')
+  if (source === 'signal_peak_detector') return tr('Peak detector (v0)')
+  return source || tr('Not available')
 }
 
 export function humanizeSignalQuality(val) {
-  if (val === 'good') return 'Good (heuristic)'
-  if (val === 'review_noise') return 'Flagged noisy'
-  if (val === 'not_calculated') return 'Not calculated'
-  return val || 'Not available'
+  if (val === 'good') return tr('Good (heuristic)')
+  if (val === 'review_noise') return tr('Flagged noisy')
+  if (val === 'not_calculated') return tr('Not calculated')
+  return val || tr('Not available')
 }

@@ -1,4 +1,5 @@
 import { ShieldAlert } from 'lucide-react'
+import { tr } from '../data/i18n'
 
 export default function PrototypeBanner({ text }) {
   return (
@@ -10,7 +11,7 @@ export default function PrototypeBanner({ text }) {
         color: '#6E470A',
       }}
       role="status"
-      aria-label="Research prototype safety notice"
+      aria-label={tr('Research prototype safety notice')}
     >
       <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
       <span>{text}</span>

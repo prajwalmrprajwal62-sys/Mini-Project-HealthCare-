@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AlertCircle, CheckCircle2, Circle, Upload } from 'lucide-react'
 import StatusBadge from '../components/StatusBadge'
-import { UI_STRINGS, formatDurationLabel, humanizeEvidenceSource } from '../data/i18n'
+import { UI_STRINGS, formatDurationLabel, humanizeEvidenceSource, tr } from '../data/i18n'
 
 const PROCESSING_STEPS = [
   'File selected',
@@ -82,7 +82,7 @@ export default function Recordings({
       {/* Processing step indicator */}
       <div className="clinical-card p-4">
         <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: '#5E6B75' }}>
-          Processing Pipeline Status
+          {tr('Processing Pipeline Status')}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
           {PROCESSING_STEPS.map((label, idx) => {
@@ -103,7 +103,7 @@ export default function Recordings({
                 ) : (
                   <Circle className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="font-medium leading-tight">{label}</span>
+                <span className="font-medium leading-tight">{tr(label)}</span>
               </div>
             )
           })}
@@ -118,8 +118,8 @@ export default function Recordings({
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <div>
-            <strong>Input error: </strong>
-            {uploadError}
+            <strong>{tr('Input error:')} </strong>
+            {tr(uploadError)}
           </div>
         </div>
       )}
@@ -129,17 +129,17 @@ export default function Recordings({
         <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
           <div>
             <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
-              Upload Public ECG File
+              {tr('Upload Public ECG File')}
             </h2>
             <p className="text-xs mt-0.5" style={{ color: '#5E6B75' }}>
-              Upload a public, de-identified ECG recording for research analysis. Do not upload private patient information.
+              {tr('Upload a public, de-identified ECG recording for research analysis. Do not upload private patient information.')}
             </p>
           </div>
           <span
             className="text-[11px] font-medium px-2 py-0.5 rounded border"
             style={{ backgroundColor: '#EAF2F7', borderColor: '#C6D8E4', color: '#17324D' }}
           >
-            Supported: .csv or WFDB (.hea + .dat, optional .atr)
+            {tr('Supported: .csv or WFDB (.hea + .dat, optional .atr)')}
           </span>
         </div>
 
@@ -148,28 +148,36 @@ export default function Recordings({
             className="px-3.5 py-2.5 rounded border text-xs"
             style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#5E6B75' }}
           >
-            Uploads work in the local version only. Select any bundled public MIT-BIH record below to inspect and
-            generate reports.
+            {tr('Uploads work in the local version only. Select any bundled public MIT-BIH record below to inspect and generate reports.')}
           </div>
         ) : (
         <form onSubmit={handleUploadSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-5">
             <label htmlFor="ecg-file-upload" className="block text-xs font-medium mb-1" style={{ color: '#263238' }}>
-              ECG file(s)
+              {tr('ECG file(s)')}
             </label>
-            <input
-              id="ecg-file-upload"
-              type="file"
-              multiple
-              accept=".csv,.hea,.dat,.atr"
-              onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
-              className="clinical-input w-full px-3 py-1.5 text-xs"
-            />
+            {/* The browser's own file button cannot be translated, so it is hidden behind this one. */}
+            <label className="clinical-input w-full px-3 py-1.5 text-xs flex items-center gap-2 cursor-pointer">
+              <input
+                id="ecg-file-upload"
+                type="file"
+                multiple
+                accept=".csv,.hea,.dat,.atr"
+                onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))}
+                className="sr-only"
+              />
+              <span className="font-semibold shrink-0" style={{ color: '#2E6F73' }}>
+                {tr('Choose files')}
+              </span>
+              <span className="truncate">
+                {selectedFiles.length ? selectedFiles.map((file) => file.name).join(', ') : tr('No file chosen')}
+              </span>
+            </label>
           </div>
 
           <div className="md:col-span-2">
             <label htmlFor="ecg-fs" className="block text-xs font-medium mb-1" style={{ color: '#263238' }}>
-              Sampling rate (Hz)
+              {tr('Sampling rate (Hz)')}
             </label>
             <input
               id="ecg-fs"
@@ -182,13 +190,13 @@ export default function Recordings({
               className="clinical-input w-full px-3 py-1.5 text-xs tabular-nums"
             />
             <span className="text-[10px]" style={{ color: '#5E6B75' }}>
-              Used for CSV uploads
+              {tr('Used for CSV uploads')}
             </span>
           </div>
 
           <div className="md:col-span-3">
             <label htmlFor="ecg-dataset" className="block text-xs font-medium mb-1" style={{ color: '#263238' }}>
-              Dataset label
+              {tr('Dataset label')}
             </label>
             <input
               id="ecg-dataset"
@@ -206,7 +214,7 @@ export default function Recordings({
               className="clinical-btn-primary w-full px-3 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
-              {uploading ? 'Processing…' : 'Upload & process'}
+              {uploading ? tr('Processing…') : tr('Upload & process')}
             </button>
           </div>
         </form>
@@ -217,10 +225,10 @@ export default function Recordings({
       <div className="clinical-card overflow-hidden">
         <div className="px-4 py-3 border-b" style={{ borderColor: '#E8EEF2' }}>
           <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
-            Available Public Recordings
+            {tr('Available Public Recordings')}
           </h2>
           <p className="text-xs mt-0.5" style={{ color: '#5E6B75' }}>
-            MIT-BIH records are ~30-minute public demonstration recordings (not 24-hour Holter traces).
+            {tr('MIT-BIH records are ~30-minute public demonstration recordings (not 24-hour Holter traces).')}
           </p>
         </div>
 
@@ -231,11 +239,11 @@ export default function Recordings({
                 className="text-[11px] uppercase tracking-wide border-b"
                 style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#5E6B75' }}
               >
-                <th className="py-2.5 px-3 font-semibold">Recording</th>
-                <th className="py-2.5 px-3 font-semibold">Dataset &amp; details</th>
-                <th className="py-2.5 px-3 font-semibold">Specs &amp; source</th>
-                <th className="py-2.5 px-3 font-semibold">Status</th>
-                <th className="py-2.5 px-3 font-semibold text-right">Action</th>
+                <th className="py-2.5 px-3 font-semibold">{tr('Recording')}</th>
+                <th className="py-2.5 px-3 font-semibold">{tr('Dataset & details')}</th>
+                <th className="py-2.5 px-3 font-semibold">{tr('Specs & source')}</th>
+                <th className="py-2.5 px-3 font-semibold">{tr('Status')}</th>
+                <th className="py-2.5 px-3 font-semibold text-right">{tr('Action')}</th>
               </tr>
             </thead>
             <tbody>
@@ -256,7 +264,7 @@ export default function Recordings({
                       </div>
                       {isActive && (
                         <div className="text-[11px] font-medium" style={{ color: '#2E6F73' }}>
-                          Active
+                          {tr('Active')}
                         </div>
                       )}
                     </td>
@@ -265,13 +273,13 @@ export default function Recordings({
                         {rec.dataset}
                       </div>
                       <div className="text-[11px] leading-snug" style={{ color: '#5E6B75' }}>
-                        {rec.description}
+                        {tr(rec.description)}
                       </div>
                     </td>
                     <td className="py-2.5 px-3 text-xs tabular-nums align-top whitespace-nowrap" style={{ color: '#5E6B75' }}>
                       <div style={{ color: '#263238' }}>
                         {rec.sampling_frequency_hz ? `${rec.sampling_frequency_hz} Hz` : '360 Hz'} ·{' '}
-                        {rec.channel_count ? `${rec.channel_count} ch` : '—'} ·{' '}
+                        {rec.channel_count ? tr('{count} ch', { count: rec.channel_count }) : '—'} ·{' '}
                         {rec.duration_seconds ? formatDurationLabel(rec.duration_seconds) : '—'}
                       </div>
                       <div className="text-[11px]">{humanizeEvidenceSource(rec.evidence_source)}</div>
@@ -290,9 +298,9 @@ export default function Recordings({
                       >
                         {rec.processing_status === 'processed'
                           ? isActive
-                            ? 'Reprocess'
-                            : 'Load record'
-                          : 'Process & open'}
+                            ? tr('Reprocess')
+                            : tr('Load record')
+                          : tr('Process & open')}
                       </button>
                     </td>
                   </tr>

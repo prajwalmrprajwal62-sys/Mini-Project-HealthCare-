@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, CheckCircle2, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 import StatusBadge from '../components/StatusBadge'
-import { UI_STRINGS, formatSecondsToClock } from '../data/i18n'
+import { UI_STRINGS, formatSecondsToClock, tr } from '../data/i18n'
 import { api } from '../services/api'
 
 export default function Reports({
@@ -55,7 +55,7 @@ export default function Reports({
   if (loading && !report) {
     return (
       <div className="clinical-card p-6 text-sm" style={{ color: '#5E6B75' }}>
-        Loading draft report…
+        {tr('Loading draft report…')}
       </div>
     )
   }
@@ -63,7 +63,7 @@ export default function Reports({
   if (!report || !summary) {
     return (
       <div className="clinical-card p-6 text-sm" style={{ color: '#5E6B75' }}>
-        No draft report available yet. Select and process a public ECG recording first.
+        {tr('No draft report available yet. Select and process a public ECG recording first.')}
       </div>
     )
   }
@@ -104,7 +104,7 @@ export default function Reports({
             className="clinical-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Regenerate deterministic
+            {tr('Regenerate deterministic')}
           </button>
 
           <button
@@ -119,11 +119,11 @@ export default function Reports({
             className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
             title={
               llmInfo?.llm_enabled
-                ? `Try optional LLM wording (${llmInfo.provider}: ${llmInfo.model})`
-                : 'LLM disabled in .env — safely falls back to deterministic template'
+                ? tr('Try optional LLM wording ({provider}: {model})', { provider: llmInfo.provider, model: llmInfo.model })
+                : tr('LLM disabled in .env — safely falls back to deterministic template')
             }
           >
-            Try optional LLM wording
+            {tr('Try optional LLM wording')}
           </button>
 
           <a
@@ -133,7 +133,7 @@ export default function Reports({
             className="clinical-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            Print-ready HTML
+            {tr('Print-ready HTML')}
           </a>
 
           <a
@@ -141,7 +141,7 @@ export default function Reports({
             className="clinical-btn-primary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
-            Download PDF
+            {tr('Download PDF')}
           </a>
         </div>
       </div>
@@ -160,7 +160,7 @@ export default function Reports({
           ) : (
             <AlertCircle className="w-4 h-4 shrink-0" />
           )}
-          <span>{message.text}</span>
+          <span>{tr(message.text)}</span>
         </div>
       )}
 
@@ -168,34 +168,34 @@ export default function Reports({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 clinical-card p-4 grid grid-cols-2 xl:grid-cols-4 gap-3 text-xs min-w-0">
           <div className="min-w-0">
-            <div style={{ color: '#5E6B75' }}>Recording ID</div>
+            <div style={{ color: '#5E6B75' }}>{tr('Recording ID')}</div>
             <div className="font-semibold mt-0.5 tabular-nums truncate" style={{ color: '#17324D' }}>
               {summary.recording_id}
             </div>
           </div>
           <div className="min-w-0">
-            <div style={{ color: '#5E6B75' }}>Dataset / Rate</div>
+            <div style={{ color: '#5E6B75' }}>{tr('Dataset / Rate')}</div>
             <div className="font-semibold mt-0.5 tabular-nums" style={{ color: '#263238' }}>
               MIT-BIH · {summary.sampling_frequency_hz} Hz
             </div>
           </div>
           <div className="min-w-0">
-            <div style={{ color: '#5E6B75' }}>Generator / Version</div>
+            <div style={{ color: '#5E6B75' }}>{tr('Generator / Version')}</div>
             <div className="font-semibold mt-0.5 break-words" style={{ color: '#263238' }}>
               {report.generator_mode} ({report.report_version})
             </div>
           </div>
           <div className="min-w-0">
-            <div style={{ color: '#5E6B75' }}>Review status</div>
+            <div style={{ color: '#5E6B75' }}>{tr('Review status')}</div>
             <div className="mt-0.5">
               <StatusBadge status={report.report_status} />
             </div>
           </div>
           <div className="col-span-2 xl:col-span-4 pt-2 border-t text-[11px] flex flex-wrap gap-x-4 gap-y-1" style={{ borderColor: '#EEF2F5', color: '#5E6B75' }}>
-            <span>Event source: <strong style={{ color: '#263238' }}>{summary.event_source_version}</strong></span>
-            <span>Duration: <strong style={{ color: '#263238' }}>{summary.duration_seconds} s</strong></span>
+            <span>{tr('Event source:')} <strong style={{ color: '#263238' }}>{summary.event_source_version}</strong></span>
+            <span>{tr('Duration:')} <strong style={{ color: '#263238' }}>{summary.duration_seconds} s</strong></span>
             <span>JSON SHA-256: <strong className="tabular-nums" style={{ color: '#263238' }}>{(summary.source_json_hash || '').slice(0, 12)}</strong></span>
-            <span>LLM status: <strong style={{ color: '#263238' }}>{report.llm_status || 'not_requested'}</strong></span>
+            <span>{tr('LLM status:')} <strong style={{ color: '#263238' }}>{tr(report.llm_status || 'not_requested')}</strong></span>
           </div>
         </div>
 
@@ -204,36 +204,36 @@ export default function Reports({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide" style={{ color: '#17324D' }}>
               <ShieldCheck className="w-4 h-4" style={{ color: '#2E6F73' }} />
-              Numeric Consistency Check
+              {tr('Numeric Consistency Check')}
             </div>
             <StatusBadge
               status={validation?.passed ? 'approved' : 'needs_further_review'}
-              label={validation?.passed ? 'Verified match' : 'Validation issues'}
+              label={validation?.passed ? tr('Verified match') : tr('Validation issues')}
             />
           </div>
 
           <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs tabular-nums">
             <div className="p-2 rounded border" style={{ backgroundColor: '#F5F7F8', borderColor: '#E8EEF2' }}>
-              <div style={{ color: '#5E6B75' }}>Consistency</div>
+              <div style={{ color: '#5E6B75' }}>{tr('Consistency')}</div>
               <div className="font-semibold text-sm mt-0.5" style={{ color: '#17324D' }}>
                 {validation?.numeric_consistency_percent ?? '—'}%
               </div>
             </div>
             <div className="p-2 rounded border" style={{ backgroundColor: '#F5F7F8', borderColor: '#E8EEF2' }}>
-              <div style={{ color: '#5E6B75' }}>Numbers</div>
+              <div style={{ color: '#5E6B75' }}>{tr('Numbers')}</div>
               <div className="font-semibold text-sm mt-0.5" style={{ color: '#17324D' }}>
                 {validation?.total_numbers_matched ?? 0} / {validation?.total_numbers_checked ?? 0}
               </div>
             </div>
             <div className="p-2 rounded border" style={{ backgroundColor: '#F5F7F8', borderColor: '#E8EEF2' }}>
-              <div style={{ color: '#5E6B75' }}>Field checks</div>
+              <div style={{ color: '#5E6B75' }}>{tr('Field checks')}</div>
               <div className="font-semibold text-sm mt-0.5" style={{ color: '#17324D' }}>
                 {validation?.total_fields_matched ?? 0} / {validation?.total_fields_checked ?? 0}
               </div>
             </div>
           </div>
           <div className="mt-2 text-[11px]" style={{ color: '#5E6B75' }}>
-            Safety notice:{' '}
+            {tr('Safety notice:')}{' '}
             <strong
               style={{
                 color:
@@ -243,10 +243,10 @@ export default function Reports({
               }}
             >
               {validation?.english?.safety_statement_present && validation?.kannada?.safety_statement_present
-                ? 'EN + KN verified'
-                : 'Missing'}
+                ? tr('EN + KN verified')
+                : tr('Missing')}
             </strong>
-            {' · '}Checks draft numbers match source JSON (not diagnostic accuracy).
+            {' · '}{tr('Checks draft numbers match source JSON (not diagnostic accuracy).')}
           </div>
 
           {validation?.issues && validation.issues.length > 0 && (
@@ -278,7 +278,7 @@ export default function Reports({
                 marginBottom: '-1px',
               }}
             >
-              English
+              {tr('English')}
             </button>
             <button
               type="button"
@@ -300,7 +300,7 @@ export default function Reports({
             onClick={() => setEditing((v) => !v)}
             className="clinical-btn-secondary px-3 py-1 mb-2 text-xs cursor-pointer"
           >
-            {editing ? 'Cancel editing' : 'Edit report'}
+            {editing ? tr('Cancel editing') : tr('Edit report')}
           </button>
         </div>
 
@@ -312,7 +312,7 @@ export default function Reports({
               style={{ backgroundColor: '#EAF2F7', borderColor: '#C6D8E4', color: '#17324D' }}
             >
               <div className="text-[11px] font-semibold uppercase tracking-wide mb-1" style={{ color: '#2E6F73' }}>
-                AI-worded summary (placeholder-verified English only)
+                {tr('AI-worded summary (placeholder-verified English only)')}
               </div>
               <p className="m-0 leading-relaxed">{report.ai_summary}</p>
             </div>
@@ -322,7 +322,7 @@ export default function Reports({
           {editing ? (
             <div className="space-y-3">
               <div className="text-xs" style={{ color: '#5E6B75' }}>
-                Edits are checked against the verified source JSON. Changing or inventing numbers will block approval until corrected.
+                {tr('Edits are checked against the verified source JSON. Changing or inventing numbers will block approval until corrected.')}
               </div>
               {tab === 'en' ? (
                 <textarea
@@ -330,6 +330,7 @@ export default function Reports({
                   value={enDraft}
                   onChange={(e) => setEnDraft(e.target.value)}
                   className="clinical-input w-full p-3.5 text-sm leading-relaxed"
+                  lang="en"
                 />
               ) : (
                 <textarea
@@ -364,11 +365,11 @@ export default function Reports({
           {/* Embedded ECG evidence strips */}
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: '#17324D' }}>
-              ECG Evidence Strips ({evidenceStrips.length})
+              {tr('ECG Evidence Strips (')}{evidenceStrips.length})
             </h3>
             {evidenceStrips.length === 0 ? (
               <p className="text-xs" style={{ color: '#5E6B75' }}>
-                No evidence strips available.
+                {tr('No evidence strips available.')}
               </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -376,7 +377,7 @@ export default function Reports({
                   <div key={ev.id} className="border rounded p-2.5" style={{ borderColor: '#D9E1E6' }}>
                     <div className="flex items-center justify-between text-xs mb-1.5">
                       <span className="font-medium" style={{ color: '#17324D' }}>
-                        {ev.label}
+                        {tr(ev.label)}
                       </span>
                       <span className="tabular-nums" style={{ color: '#5E6B75' }}>
                         {formatSecondsToClock(ev.time_seconds)} ({ev.time_seconds}s)
@@ -384,7 +385,7 @@ export default function Reports({
                     </div>
                     <img
                       src={ev.strip_path}
-                      alt={`${ev.label} strip`}
+                      alt={tr('{label} strip', { label: tr(ev.label) })}
                       className="w-full h-auto block"
                     />
                   </div>
@@ -397,14 +398,14 @@ export default function Reports({
           <div className="pt-4 border-t space-y-3" style={{ borderColor: '#E8EEF2' }}>
             <div>
               <label htmlFor="report-comment" className="block text-xs font-medium mb-1" style={{ color: '#263238' }}>
-                Reviewer note / approval comment
+                {tr('Reviewer note / approval comment')}
               </label>
               <textarea
                 id="report-comment"
                 rows={2}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Add reviewer note before saving, approving, or sending for further review…"
+                placeholder={tr('Add reviewer note before saving, approving, or sending for further review…')}
                 className="clinical-input w-full px-3 py-2 text-sm resize-y"
               />
             </div>
@@ -422,7 +423,7 @@ export default function Reports({
                   }
                   className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
                 >
-                  Save draft
+                  {tr('Save draft')}
                 </button>
 
                 <button
@@ -436,7 +437,7 @@ export default function Reports({
                   }
                   className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
                 >
-                  Run validator
+                  {tr('Run validator')}
                 </button>
 
                 <button
@@ -447,7 +448,7 @@ export default function Reports({
                     if (
                       unreviewed > 0 &&
                       !window.confirm(
-                        `${unreviewed} flagged beat(s) have not been reviewed yet. Confirm approval of this research draft?`,
+                        tr('{n} flagged beat(s) have not been reviewed yet. Confirm approval of this research draft?', { n: unreviewed }),
                       )
                     ) {
                       return
@@ -459,7 +460,7 @@ export default function Reports({
                   }}
                   className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
                 >
-                  Approve report
+                  {tr('Approve report')}
                 </button>
 
                 <button
@@ -473,7 +474,7 @@ export default function Reports({
                   }
                   className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
                 >
-                  Send for further review
+                  {tr('Send for further review')}
                 </button>
 
                 <button
@@ -487,7 +488,7 @@ export default function Reports({
                   }
                   className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
                 >
-                  Mark for reprocessing
+                  {tr('Mark for reprocessing')}
                 </button>
               </div>
             </div>
@@ -496,9 +497,7 @@ export default function Reports({
               className="text-xs px-3 py-2 rounded border"
               style={{ backgroundColor: '#F5F7F8', borderColor: '#E8EEF2', color: '#5E6B75' }}
             >
-              This is an automatically generated research draft based on analysed ECG data. It requires review and
-              approval by a qualified cardiologist. It is not a final diagnosis. Kannada phrasing awaits native
-              bilingual clinician verification before any clinical use.
+              {tr('This is an automatically generated research draft based on analysed ECG data. It requires review and approval by a qualified cardiologist. It is not a final diagnosis. Kannada phrasing awaits native bilingual clinician verification before any clinical use.')}
             </div>
           </div>
         </div>
@@ -512,8 +511,8 @@ export default function Reports({
           className="w-full px-4 py-3 text-left flex items-center justify-between text-xs font-semibold uppercase tracking-wide cursor-pointer"
           style={{ color: '#17324D', backgroundColor: '#FFFFFF' }}
         >
-          <span>Audit Trail ({auditTrail.length} entries)</span>
-          <span style={{ color: '#5E6B75' }}>{showAudit ? 'Hide' : 'Show'}</span>
+          <span>{tr('Audit Trail (')}{auditTrail.length} {tr('entries)')}</span>
+          <span style={{ color: '#5E6B75' }}>{showAudit ? tr('Hide') : tr('Show')}</span>
         </button>
 
         {showAudit && (
@@ -521,10 +520,10 @@ export default function Reports({
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr style={{ backgroundColor: '#F5F7F8', color: '#5E6B75' }}>
-                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Timestamp (UTC)</th>
-                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Action</th>
-                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Actor</th>
-                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Details</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Timestamp (UTC)')}</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Action')}</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Actor')}</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Details')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -534,10 +533,10 @@ export default function Reports({
                       {entry.created_at}
                     </td>
                     <td className="py-2 px-4 font-medium" style={{ color: '#17324D' }}>
-                      {entry.action}
+                      {tr(entry.action)}
                     </td>
                     <td className="py-2 px-4" style={{ color: '#5E6B75' }}>
-                      {entry.actor}
+                      {tr(entry.actor)}
                     </td>
                     <td className="py-2 px-4 font-mono text-[11px]" style={{ color: '#5E6B75' }}>
                       {JSON.stringify(entry.details)}

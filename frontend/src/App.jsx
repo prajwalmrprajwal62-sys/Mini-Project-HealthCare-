@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
 import AppShell from './components/AppShell'
 import DatasetInformation from './pages/DatasetInformation'
@@ -8,10 +8,26 @@ import Recordings from './pages/Recordings'
 import Reports from './pages/Reports'
 import SystemInformation from './pages/SystemInformation'
 import { api } from './services/api'
+import { setUiLanguage, tr } from './data/i18n'
+import { createLatestGuard } from './data/playback'
+
+function savedLanguage() {
+  try {
+    return window.localStorage.getItem('cardio-language') === 'kn' ? 'kn' : 'en'
+  } catch {
+    return 'en'
+  }
+}
 
 export default function App() {
   const [activePage, setActivePage] = useState('overview')
-  const [language, setLanguage] = useState('en')
+  const [language, setLanguage] = useState(() => {
+    const initial = savedLanguage()
+    setUiLanguage(initial)
+    return initial
+  })
+  const startWaveformRequest = useRef(createLatestGuard()).current
+  const [waveformFailed, setWaveformFailed] = useState(false)
   const [health, setHealth] = useState(null)
   const [datasetsPayload, setDatasetsPayload] = useState(null)
   const [recordings, setRecordings] = useState([])
@@ -29,16 +45,36 @@ export default function App() {
 
   const loadWaveform = useCallback(async (recId, sStart, sWindow) => {
     if (!recId) return
+    const isLatest = startWaveformRequest()
     setWaveformLoading(true)
+    setWaveformFailed(false)
     try {
       const wf = await api.getWaveform(recId, sStart, sStart + sWindow, 1600)
-      setWaveform(wf)
+      // A slow reply for an older position must not replace a newer one.
+      if (isLatest()) setWaveform(wf)
     } catch (err) {
-      setGlobalError(err.message || 'Unable to load ECG waveform.')
+      if (isLatest()) {
+        setWaveformFailed(true)
+        setGlobalError(err.message || 'Unable to load ECG waveform.')
+      }
     } finally {
-      setWaveformLoading(false)
+      if (isLatest()) setWaveformLoading(false)
     }
-  }, [])
+  }, [startWaveformRequest])
+
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+
+  const changeLanguage = (next) => {
+    setUiLanguage(next)
+    setLanguage(next)
+    try {
+      window.localStorage.setItem('cardio-language', next)
+    } catch {
+      // Storage can be blocked; the choice then lasts until reload.
+    }
+  }
 
   const loadSummaryAndReport = useCallback(async (recId) => {
     if (!recId) return
@@ -171,7 +207,7 @@ export default function App() {
       activePage={activePage}
       onNavigate={setActivePage}
       language={language}
-      onLanguageChange={setLanguage}
+      onLanguageChange={changeLanguage}
       recordingId={activeRecordingId}
       reportStatus={reportData?.report?.report_status || summary?.report_status || 'pending_review'}
     >
@@ -182,13 +218,13 @@ export default function App() {
           role="alert"
         >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div className="flex-1">{globalError}</div>
+          <div className="flex-1">{tr(globalError)}</div>
           <button
             type="button"
             onClick={() => setGlobalError('')}
             className="font-semibold cursor-pointer"
           >
-            Dismiss
+            {tr('Dismiss')}
           </button>
         </div>
       )}
@@ -199,9 +235,11 @@ export default function App() {
           summary={summary}
           waveform={waveform}
           waveformLoading={waveformLoading}
+          waveformFailed={waveformFailed}
           startS={startS}
           windowS={windowS}
           selectedEventId={selectedEventId}
+          events={summary?.events || []}
           onChangeStart={setStartS}
           onChangeWindow={(nextWin) => {
             setWindowS(nextWin)

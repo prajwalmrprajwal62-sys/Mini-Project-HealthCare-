@@ -1,3 +1,5 @@
+import { tr } from '../data/i18n'
+
 const STATUS_STYLES = {
   pending: {
     label: 'Pending review',
@@ -101,7 +103,7 @@ export default function StatusBadge({ status, label }) {
         borderColor: style.border,
       }}
     >
-      {label || style.label}
+      {tr(label || style.label)}
     </span>
   )
 }

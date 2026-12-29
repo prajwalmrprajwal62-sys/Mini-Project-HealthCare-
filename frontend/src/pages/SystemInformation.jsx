@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { UI_STRINGS } from '../data/i18n'
+import { UI_STRINGS, tr } from '../data/i18n'
 
 const PIPELINE_NODES = [
   'Public ECG input',
@@ -44,7 +44,7 @@ export default function SystemInformation({ language, health, datasetsPayload })
       {/* Pipeline flow */}
       <div className="clinical-card p-5">
         <h2 className="text-sm font-semibold mb-3" style={{ color: '#17324D' }}>
-          Processing &amp; Verification Pipeline
+          {tr('Processing & Verification Pipeline')}
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {PIPELINE_NODES.map((node, idx) => (
@@ -53,7 +53,7 @@ export default function SystemInformation({ language, health, datasetsPayload })
                 className="px-2.5 py-1.5 rounded border text-xs font-medium"
                 style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#17324D' }}
               >
-                {node}
+                {tr(node)}
               </span>
               {idx < PIPELINE_NODES.length - 1 && (
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" style={{ color: '#5E6B75' }} />
@@ -67,63 +67,62 @@ export default function SystemInformation({ language, health, datasetsPayload })
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="clinical-card p-5 space-y-2.5 text-sm">
           <h2 className="text-sm font-semibold pb-2 border-b" style={{ color: '#17324D', borderColor: '#E8EEF2' }}>
-            Application &amp; Pipeline Metadata
+            {tr('Application & Pipeline Metadata')}
           </h2>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Application version</span>
-            <strong>{sys.app_version || health?.version || 'v0.1 research prototype'}</strong>
+            <span style={{ color: '#5E6B75' }}>{tr('Application version')}</span>
+            <strong>{tr(sys.app_version || health?.version || 'v0.1 research prototype')}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Backend status</span>
+            <span style={{ color: '#5E6B75' }}>{tr('Backend status')}</span>
             <strong style={{ color: health?.status === 'ok' ? '#285C43' : '#8C2F2F' }}>
-              {health?.status === 'ok' ? 'Connected (FastAPI)' : 'Unavailable'}
+              {health?.status === 'ok' ? tr('Connected (FastAPI)') : tr('Unavailable')}
             </strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Data storage</span>
-            <strong className="text-right">{sys.storage || 'Local SQLite'}</strong>
+            <span style={{ color: '#5E6B75' }}>{tr('Data storage')}</span>
+            <strong className="text-right">{tr(sys.storage || 'Local SQLite')}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Annotation event source</span>
+            <span style={{ color: '#5E6B75' }}>{tr('Annotation event source')}</span>
             <strong className="font-mono text-xs">{sys.event_source_annotation || 'annotation_baseline_v1'}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Unannotated upload fallback</span>
+            <span style={{ color: '#5E6B75' }}>{tr('Unannotated upload fallback')}</span>
             <strong className="font-mono text-xs">{sys.event_source_fallback || 'bandpass_peak_detector_v0'}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Report generator</span>
+            <span style={{ color: '#5E6B75' }}>{tr('Report generator')}</span>
             <strong className="font-mono text-xs">{sys.report_generator_version || 'deterministic_v1'}</strong>
           </div>
         </div>
 
         <div className="clinical-card p-5 space-y-2.5 text-sm">
           <h2 className="text-sm font-semibold pb-2 border-b" style={{ color: '#17324D', borderColor: '#E8EEF2' }}>
-            Optional LLM &amp; Safety Guardrails
+            {tr('Optional LLM & Safety Guardrails')}
           </h2>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Optional LLM enabled</span>
-            <strong className="text-right">{llm.llm_enabled ? 'Yes' : 'No (deterministic default)'}</strong>
+            <span style={{ color: '#5E6B75' }}>{tr('Optional LLM enabled')}</span>
+            <strong className="text-right">{llm.llm_enabled ? tr('Yes') : tr('No (deterministic default)')}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Configured provider</span>
+            <span style={{ color: '#5E6B75' }}>{tr('Configured provider')}</span>
             <strong>{llm.provider || 'ollama'}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Target model</span>
+            <span style={{ color: '#5E6B75' }}>{tr('Target model')}</span>
             <strong className="font-mono text-xs">{llm.model || 'qwen2.5:3b'}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Deterministic fallback</span>
-            <strong>Always active</strong>
+            <span style={{ color: '#5E6B75' }}>{tr('Deterministic fallback')}</span>
+            <strong>{tr('Always active')}</strong>
           </div>
           <div className="flex justify-between items-baseline gap-3 flex-wrap">
-            <span style={{ color: '#5E6B75' }}>Review policy</span>
-            <strong>Human approval required</strong>
+            <span style={{ color: '#5E6B75' }}>{tr('Review policy')}</span>
+            <strong>{tr('Human approval required')}</strong>
           </div>
           <p className="text-xs pt-2 border-t" style={{ borderColor: '#EEF2F5', color: '#5E6B75' }}>
-            When enabled, only verified scalar JSON values enter the LLM prompt (raw waveforms never leave the analysis
-            module). Every number and safety notice is verified in Python before acceptance.
+            {tr('When enabled, only verified scalar JSON values enter the LLM prompt (raw waveforms never leave the analysis module). Every number and safety notice is verified in Python before acceptance.')}
           </p>
         </div>
       </div>
@@ -133,10 +132,10 @@ export default function SystemInformation({ language, health, datasetsPayload })
         <div className="clinical-card overflow-hidden">
           <div className="px-5 py-3.5 border-b flex flex-wrap items-baseline justify-between gap-2" style={{ borderColor: '#E8EEF2' }}>
             <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
-              MIT-BIH DS2 Timing-Rule Evaluation
+              {tr('MIT-BIH DS2 Timing-Rule Evaluation')}
             </h2>
             <span className="text-xs tabular-nums" style={{ color: '#5E6B75' }}>
-              Threshold T = {Number(evaluation.chosen_threshold_T).toFixed(2)} (selected by best F1 on DS1 only; 22 test records, paced records excluded)
+              {tr('Threshold T =')} {Number(evaluation.chosen_threshold_T).toFixed(2)} {tr('(selected by best F1 on DS1 only; 22 test records, paced records excluded)')}
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -147,8 +146,8 @@ export default function SystemInformation({ language, health, datasetsPayload })
                   <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>FP</th>
                   <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>FN</th>
                   <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>TN</th>
-                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Sensitivity</th>
-                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Specificity</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Sensitivity')}</th>
+                  <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Specificity')}</th>
                   <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>PPV</th>
                 </tr>
               </thead>
@@ -172,7 +171,7 @@ export default function SystemInformation({ language, health, datasetsPayload })
             </table>
           </div>
           <div className="px-5 py-2.5 border-t text-xs" style={{ borderColor: '#EEF2F5', color: '#5E6B75', backgroundColor: '#FAFBFB' }}>
-            Tests a timing rule on annotated beat positions. It does not test beat detection and is not a diagnosis.
+            {tr('Tests a timing rule on annotated beat positions. It does not test beat detection and is not a diagnosis.')}
           </div>
         </div>
       )}
@@ -180,45 +179,15 @@ export default function SystemInformation({ language, health, datasetsPayload })
       {/* Limitations */}
       <div className="clinical-card p-5">
         <h2 className="text-sm font-semibold mb-3" style={{ color: '#17324D' }}>
-          Limitations
+          {tr('Limitations')}
         </h2>
         <ul className="space-y-2 text-xs leading-relaxed list-disc pl-5" style={{ color: '#263238' }}>
           {LIMITATIONS.map((item, idx) => (
-            <li key={idx}>{item}</li>
+            <li key={idx}>{tr(item)}</li>
           ))}
         </ul>
       </div>
 
-      {/* Project Context & Future Work */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="clinical-card p-5 space-y-2 text-xs" style={{ color: '#263238' }}>
-          <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
-            Academic Project Context
-          </h2>
-          <p style={{ color: '#5E6B75' }}>
-            CSBS V Semester Mini-Project — Topic 5: LLM-Assisted Bilingual ECG Report, Department of Computer Science
-            and Business Systems, Dr. Ambedkar Institute of Technology, Bengaluru.
-          </p>
-          <ul className="list-disc pl-5 space-y-1 pt-1">
-            <li><strong>Tejas Kumar M S</strong> — Project lead and integration</li>
-            <li><strong>Tejas N</strong> — ECG and data module</li>
-            <li><strong>Prajwal M R</strong> — Dashboard, bilingual report, guardrails, PDF and documentation</li>
-          </ul>
-        </div>
-
-        <div className="clinical-card p-5 space-y-2 text-xs" style={{ color: '#263238' }}>
-          <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
-            Future Work (Not Implemented in v0.1)
-          </h2>
-          <ul className="list-disc pl-5 space-y-1" style={{ color: '#5E6B75' }}>
-            <li>Long-Term AF Database (~24 h) validation after annotation verification</li>
-            <li>Trained arrhythmia classifier with patient-wise split &amp; per-class sensitivity/specificity</li>
-            <li>Native Kannada-speaking cardiologist evaluation of report phrasing and false alerts</li>
-            <li>Approved SJICSR data study following ethics committee clearance</li>
-            <li>Integration with AI-Holter-Karnataka wearable patch, TinyML edge model, and HL7 FHIR</li>
-          </ul>
-        </div>
-      </div>
     </div>
   )
 }

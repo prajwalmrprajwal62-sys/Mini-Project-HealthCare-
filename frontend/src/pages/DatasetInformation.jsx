@@ -1,5 +1,5 @@
 import { ExternalLink, Shield } from 'lucide-react'
-import { UI_STRINGS } from '../data/i18n'
+import { UI_STRINGS, tr } from '../data/i18n'
 
 export default function DatasetInformation({ language, datasetsPayload }) {
   const t = UI_STRINGS[language] || UI_STRINGS.en
@@ -24,11 +24,9 @@ export default function DatasetInformation({ language, datasetsPayload }) {
       >
         <Shield className="w-4 h-4 shrink-0 mt-0.5" />
         <div>
-          <strong className="font-semibold">Public research data only.</strong>{' '}
+          <strong className="font-semibold">{tr('Public research data only.')}</strong>{' '}
           <span className="text-xs block mt-0.5" style={{ color: '#263238' }}>
-            Sri Jayadeva Institute of Cardiovascular Sciences and Research (SJICSR) patient data is not included in
-            this student prototype. Any future hospital-data validation requires formal ethics committee approval and
-            institutional permission.
+            {tr('Sri Jayadeva Institute of Cardiovascular Sciences and Research (SJICSR) patient data is not included in this student prototype. Any future hospital-data validation requires formal ethics committee approval and institutional permission.')}
           </span>
         </div>
       </div>
@@ -43,7 +41,7 @@ export default function DatasetInformation({ language, datasetsPayload }) {
                   {ds.name}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: '#5E6B75' }}>
-                  {ds.status}
+                  {tr(ds.status)}
                 </p>
               </div>
               <a
@@ -59,38 +57,38 @@ export default function DatasetInformation({ language, datasetsPayload }) {
 
             <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs pt-2 border-t" style={{ borderColor: '#E8EEF2' }}>
               <div>
-                <span style={{ color: '#5E6B75' }}>Total records in database: </span>
+                <span style={{ color: '#5E6B75' }}>{tr('Total records in database:')} </span>
                 <strong className="tabular-nums">{ds.records_total}</strong>
               </div>
               <div>
-                <span style={{ color: '#5E6B75' }}>Sampling frequency: </span>
+                <span style={{ color: '#5E6B75' }}>{tr('Sampling frequency:')} </span>
                 <strong className="tabular-nums">{ds.sampling_frequency_hz} Hz</strong>
               </div>
               <div>
-                <span style={{ color: '#5E6B75' }}>Record duration: </span>
-                <strong>{ds.duration}</strong>
+                <span style={{ color: '#5E6B75' }}>{tr('Record duration:')} </span>
+                <strong>{tr(ds.duration)}</strong>
               </div>
               <div>
-                <span style={{ color: '#5E6B75' }}>Licence: </span>
-                <strong>{ds.license}</strong>
+                <span style={{ color: '#5E6B75' }}>{tr('Licence:')} </span>
+                <strong>{tr(ds.license)}</strong>
               </div>
               <div className="col-span-2">
-                <span style={{ color: '#5E6B75' }}>Channels: </span>
-                <strong>{ds.channels}</strong>
+                <span style={{ color: '#5E6B75' }}>{tr('Channels:')} </span>
+                <strong>{tr(ds.channels)}</strong>
               </div>
               <div className="col-span-2">
-                <span style={{ color: '#5E6B75' }}>Annotations: </span>
-                <strong>{ds.annotations}</strong>
+                <span style={{ color: '#5E6B75' }}>{tr('Annotations:')} </span>
+                <strong>{tr(ds.annotations)}</strong>
               </div>
               {ds.records_used && ds.records_used.length > 0 && (
                 <div className="col-span-2">
-                  <span style={{ color: '#5E6B75' }}>Bundled locally: </span>
+                  <span style={{ color: '#5E6B75' }}>{tr('Bundled locally:')} </span>
                   <strong className="tabular-nums">{ds.records_used.join(', ')}</strong>
                 </div>
               )}
               <div className="col-span-2 pt-1" style={{ color: '#5E6B75' }}>
-                <strong style={{ color: '#263238' }}>Intended use: </strong>
-                {ds.intended_use}
+                <strong style={{ color: '#263238' }}>{tr('Intended use:')} </strong>
+                {tr(ds.intended_use)}
               </div>
             </div>
           </div>
@@ -101,25 +99,24 @@ export default function DatasetInformation({ language, datasetsPayload }) {
       <div className="clinical-card overflow-hidden">
         <div className="px-4 py-3 border-b" style={{ borderColor: '#E8EEF2' }}>
           <h2 className="text-sm font-semibold" style={{ color: '#17324D' }}>
-            Approved Starter English–Kannada Terminology Glossary
+            {tr('Approved Starter English–Kannada Terminology Glossary')}
           </h2>
           <p className="text-xs mt-0.5" style={{ color: '#5E6B75' }}>
-            Deterministic phrasing foundation used in report drafts. Requires native Kannada-speaking clinician review
-            prior to clinical use.
+            {tr('Deterministic phrasing foundation used in report drafts. Requires native Kannada-speaking clinician review prior to clinical use.')}
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr style={{ backgroundColor: '#F5F7F8', color: '#5E6B75' }}>
-                <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>English term</th>
-                <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>Kannada draft term</th>
+                <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('English term')}</th>
+                <th className="py-2 px-4 font-semibold border-b" style={{ borderColor: '#E8EEF2' }}>{tr('Kannada draft term')}</th>
               </tr>
             </thead>
             <tbody>
               {glossary.map((row, idx) => (
                 <tr key={idx} className="border-b last:border-b-0" style={{ borderColor: '#EEF2F5' }}>
-                  <td className="py-2 px-4 font-medium" style={{ color: '#263238' }}>
+                  <td className="py-2 px-4 font-medium" lang="en" style={{ color: '#263238' }}>
                     {row.english}
                   </td>
                   <td className="py-2 px-4 kn-text" lang="kn" style={{ color: '#17324D' }}>

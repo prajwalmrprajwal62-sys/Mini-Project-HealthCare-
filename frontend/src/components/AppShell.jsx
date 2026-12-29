@@ -8,7 +8,7 @@ import {
   ListChecks,
   UserRound,
 } from 'lucide-react'
-import { UI_STRINGS } from '../data/i18n'
+import { UI_STRINGS, tr } from '../data/i18n'
 import PrototypeBanner from './PrototypeBanner'
 import StatusBadge from './StatusBadge'
 
@@ -69,7 +69,7 @@ export default function AppShell({
             >
               {t.navSectionMain}
             </div>
-            <nav className="space-y-0.5" aria-label="Primary navigation">
+            <nav className="space-y-0.5" aria-label={tr('Primary navigation')}>
               {NAV_MAIN.map(({ id, icon: Icon }) => {
                 const active = activePage === id
                 return (
@@ -100,7 +100,7 @@ export default function AppShell({
             >
               {t.navSectionRef}
             </div>
-            <nav className="space-y-0.5" aria-label="Reference navigation">
+            <nav className="space-y-0.5" aria-label={tr('Reference navigation')}>
               {NAV_REF.map(({ id, icon: Icon }) => {
                 const active = activePage === id
                 return (
@@ -129,7 +129,7 @@ export default function AppShell({
 
         <div className="px-4 py-3.5 border-t text-[11px] leading-relaxed" style={{ borderColor: '#E8EEF2', color: '#5E6B75' }}>
           <div className="font-medium" style={{ color: '#263238' }}>
-            v0.1 research prototype
+            {tr('v0.1 research prototype')}
           </div>
           <div className="mt-1">{t.sidebarFooter}</div>
         </div>
@@ -162,8 +162,8 @@ export default function AppShell({
               className="px-2.5 py-1 rounded border text-xs tabular-nums"
               style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#263238' }}
             >
-              <span style={{ color: '#5E6B75' }}>Recording: </span>
-              <strong className="font-semibold">{recordingId || 'None'}</strong>
+              <span style={{ color: '#5E6B75' }}>{tr('Recording:')} </span>
+              <strong className="font-semibold">{recordingId || tr('None')}</strong>
             </div>
 
             <StatusBadge status={reportStatus || 'pending_review'} />
@@ -180,7 +180,7 @@ export default function AppShell({
               className="inline-flex border rounded overflow-hidden text-xs"
               style={{ borderColor: '#D9E1E6' }}
               role="group"
-              aria-label="Display language"
+              aria-label={tr('Display language')}
             >
               <button
                 type="button"

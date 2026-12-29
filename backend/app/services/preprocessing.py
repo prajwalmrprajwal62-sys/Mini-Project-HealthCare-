@@ -30,7 +30,7 @@ def effective_bandpass_label(
         return "Median-centred only (sampling rate too low for bandpass)"
     hi_str = f"{int(safe_high)}" if abs(safe_high - round(safe_high)) < 1e-6 else f"{safe_high:.1f}"
     lo_str = f"{int(low_hz)}" if abs(low_hz - round(low_hz)) < 1e-6 else f"{low_hz:.1f}"
-    return f"Filtered waveform: {lo_str}–{hi_str} Hz Butterworth bandpass"
+    return f"Butterworth {lo_str}–{hi_str} Hz"
 
 
 def bandpass_filter(

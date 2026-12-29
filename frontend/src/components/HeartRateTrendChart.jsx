@@ -1,3 +1,4 @@
+import { tr } from '../data/i18n'
 import {
   CartesianGrid,
   Line,
@@ -12,7 +13,7 @@ export default function HeartRateTrendChart({ series }) {
   if (!series || series.length === 0) {
     return (
       <div className="h-[180px] flex items-center justify-center text-xs" style={{ color: '#5E6B75' }}>
-        Not enough complete minutes to display a one-minute trend.
+        {tr('Not enough complete minutes to display a one-minute trend.')}
       </div>
     )
   }
@@ -43,8 +44,8 @@ export default function HeartRateTrendChart({ series }) {
               fontSize: '12px',
               color: '#263238',
             }}
-            formatter={(value) => [`${value} bpm`, 'Mean HR']}
-            labelFormatter={(label) => `Minute ${label}`}
+            formatter={(value) => [`${value} bpm`, tr('Mean HR')]}
+            labelFormatter={(label) => tr('Minute {n}', { n: label })}
           />
           <Line
             type="monotone"

@@ -80,7 +80,6 @@ def save_ecg_strip(
     fs: float,
     center_sample: int,
     output_path: Path,
-    title: str,
     subtitle: str,
     accent_color: str = "#B54747",
     before_s: float = 2.5,
@@ -136,15 +135,17 @@ def save_ecg_strip(
             )
 
     ax.set_xlim(t_min, t_max)
-    ax.set_xlabel("Time (seconds)", fontsize=8.5, color="#5E6B75")
-    ax.set_ylabel(f"Amplitude ({units})", fontsize=8.5, color="#5E6B75")
+    # Only numbers, units and symbols go inside the image: the same picture is shown in
+    # the English and Kannada screens, and the event name is written next to it in HTML.
+    ax.set_xlabel("s", fontsize=8.5, color="#5E6B75")
+    ax.set_ylabel(units, fontsize=8.5, color="#5E6B75")
     ax.tick_params(axis="both", labelsize=8, colors="#5E6B75")
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
     for spine in ("left", "bottom"):
         ax.spines[spine].set_color("#D9E1E6")
 
-    ax.set_title(f"{title}   |   {subtitle}", loc="left", fontsize=9.2, fontweight="bold", color="#263238", pad=8)
+    ax.set_title(subtitle, loc="left", fontsize=9.2, fontweight="bold", color="#263238", pad=8)
     label_text = filter_label or effective_bandpass_label(fs, len(signal), low_hz=0.5, high_hz=40.0)
     ax.text(
         1.0,
@@ -219,10 +220,10 @@ def render_event_strip_image(
     t_s = float(event["time_seconds"])
     subtitle = f"t = {t_s:.2f} s ({format_timestamp(t_s)})"
     if event["type"] == "long_rr_interval" and meta.get("rr_seconds") is not None:
-        subtitle += f"  •  interval = {meta['rr_seconds']:.3f} s"
+        subtitle += f"  •  R–R = {meta['rr_seconds']:.3f} s"
     sym = event.get("annotation_symbol")
     if sym and sym != "RR_MAX":
-        subtitle += f"  •  symbol: {sym}"
+        subtitle += f"  •  [{sym}]"
     span_end_sample = None
     if event.get("end_time_seconds") is not None and event["type"] == "long_rr_interval":
         span_end_sample = int(round(float(event["end_time_seconds"]) * fs))
@@ -232,7 +233,6 @@ def render_event_strip_image(
         fs=fs,
         center_sample=int(event["sample"]),
         output_path=strip_path,
-        title=event["label"],
         subtitle=subtitle,
         accent_color=accent,
         span_end_sample=span_end_sample,
@@ -460,16 +460,15 @@ def extract_events_and_strips(
             strip_path = STRIPS_DIR / strip_filename
             subtitle = f"t = {item['time_seconds']:.2f} s ({format_timestamp(item['time_seconds'])})"
             if item["type"] == "long_rr_interval" and item["metadata"].get("rr_seconds") is not None:
-                subtitle += f"  •  interval = {item['metadata']['rr_seconds']:.3f} s"
+                subtitle += f"  •  R–R = {item['metadata']['rr_seconds']:.3f} s"
             if item["annotation_symbol"] and item["annotation_symbol"] != "RR_MAX":
-                subtitle += f"  •  symbol: {item['annotation_symbol']}"
+                subtitle += f"  •  [{item['annotation_symbol']}]"
 
             strip_url = save_ecg_strip(
                 signal=display_signal,
                 fs=fs,
                 center_sample=item["sample"],
                 output_path=strip_path,
-                title=item["label"],
                 subtitle=subtitle,
                 accent_color=item["accent_color"],
                 span_end_sample=item["span_end_sample"],

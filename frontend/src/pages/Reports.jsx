@@ -6,6 +6,7 @@ import { api } from '../services/api'
 
 export default function Reports({
   language,
+  role = 'technician',
   recordingId,
   reportData,
   loading,
@@ -13,6 +14,8 @@ export default function Reports({
   onStatusChange,
 }) {
   const t = UI_STRINGS[language] || UI_STRINGS.en
+  const isTechnician = role === 'technician'
+  const isCardiologist = role === 'cardiologist'
   const [tab, setTab] = useState('en')
   const [editing, setEditing] = useState(false)
   const [enDraft, setEnDraft] = useState('')
@@ -27,6 +30,13 @@ export default function Reports({
   const auditTrail = reportData?.audit_trail || []
   const llmInfo = reportData?.llm || null
   const validation = report?.validation || null
+  const isApproved = report?.report_status === 'approved'
+  const lockedByApproval = isTechnician && isApproved
+  const handoverStatus = isApproved
+    ? 'approved'
+    : report?.sent_at
+      ? 'waiting_cardiologist'
+      : 'with_technician'
 
   useEffect(() => {
     if (report) {
@@ -36,6 +46,11 @@ export default function Reports({
       setEditing(false)
     }
   }, [report?.recording_id, report?.updated_at])
+
+  useEffect(() => {
+    if (isTechnician) setEditing(false)
+    setMessage(null)
+  }, [isTechnician, role])
 
   const runAction = async (fn, successMsg) => {
     setBusy(true)
@@ -92,39 +107,43 @@ export default function Reports({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              runAction(
-                () => api.generateReport(recordingId, false),
-                'Deterministic English and Kannada draft regenerated from verified JSON.',
-              )
-            }
-            className="clinical-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            {tr('Regenerate deterministic')}
-          </button>
+          {!lockedByApproval && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    () => api.generateReport(recordingId, false),
+                    'Deterministic English and Kannada draft regenerated from verified JSON.',
+                  )
+                }
+                className="clinical-btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {tr('Regenerate deterministic')}
+              </button>
 
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              runAction(
-                () => api.generateReport(recordingId, true),
-                'Optional LLM wording requested (falls back automatically if disabled or invalid).',
-              )
-            }
-            className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-            title={
-              llmInfo?.llm_enabled
-                ? tr('Try optional LLM wording ({provider}: {model})', { provider: llmInfo.provider, model: llmInfo.model })
-                : tr('LLM disabled in .env — safely falls back to deterministic template')
-            }
-          >
-            {tr('Try optional LLM wording')}
-          </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    () => api.generateReport(recordingId, true),
+                    'Optional LLM wording requested (falls back automatically if disabled or invalid).',
+                  )
+                }
+                className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                title={
+                  llmInfo?.llm_enabled
+                    ? tr('Try optional LLM wording ({provider}: {model})', { provider: llmInfo.provider, model: llmInfo.model })
+                    : tr('LLM disabled in .env — safely falls back to deterministic template')
+                }
+              >
+                {tr('Try optional LLM wording')}
+              </button>
+            </>
+          )}
 
           <a
             href={api.reportHtmlUrl(recordingId)}
@@ -191,7 +210,10 @@ export default function Reports({
               <StatusBadge status={report.report_status} />
             </div>
           </div>
-          <div className="col-span-2 xl:col-span-4 pt-2 border-t text-[11px] flex flex-wrap gap-x-4 gap-y-1" style={{ borderColor: '#EEF2F5', color: '#5E6B75' }}>
+          <div className="col-span-2 xl:col-span-4 pt-2 border-t text-[11px] flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: '#EEF2F5', color: '#5E6B75' }}>
+            <span className="inline-flex items-center gap-1.5">
+              {tr('Hand-over:')} <StatusBadge status={handoverStatus} />
+            </span>
             <span>{tr('Event source:')} <strong style={{ color: '#263238' }}>{summary.event_source_version}</strong></span>
             <span>{tr('Duration:')} <strong style={{ color: '#263238' }}>{summary.duration_seconds} s</strong></span>
             <span>JSON SHA-256: <strong className="tabular-nums" style={{ color: '#263238' }}>{(summary.source_json_hash || '').slice(0, 12)}</strong></span>
@@ -295,13 +317,15 @@ export default function Reports({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setEditing((v) => !v)}
-            className="clinical-btn-secondary px-3 py-1 mb-2 text-xs cursor-pointer"
-          >
-            {editing ? tr('Cancel editing') : tr('Edit report')}
-          </button>
+          {isCardiologist && (
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className="clinical-btn-secondary px-3 py-1 mb-2 text-xs cursor-pointer"
+            >
+              {editing ? tr('Cancel editing') : tr('Edit report')}
+            </button>
+          )}
         </div>
 
         <div className="p-5 space-y-5 bg-white">
@@ -404,27 +428,59 @@ export default function Reports({
                 id="report-comment"
                 rows={2}
                 value={comment}
+                disabled={lockedByApproval}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder={tr('Add reviewer note before saving, approving, or sending for further review…')}
                 className="clinical-input w-full px-3 py-2 text-sm resize-y"
               />
             </div>
 
+            {lockedByApproval && (
+              <div
+                className="px-3 py-2 rounded border text-xs"
+                style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#5E6B75' }}
+              >
+                {tr('Report approved. Only the cardiologist can change this recording.')}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    runAction(
-                      () => api.saveReport(recordingId, enDraft, knDraft, comment),
-                      'Draft saved and validated against verified JSON.',
-                    )
-                  }
-                  className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                >
-                  {tr('Save draft')}
-                </button>
+                {isTechnician && !isApproved && !report.sent_at && report.report_status !== 'requires_reprocessing' && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      runAction(
+                        () => api.sendToCardiologist(recordingId, comment),
+                        'Report sent to cardiologist.',
+                      )
+                    }
+                    className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                  >
+                    {tr('Send to cardiologist')}
+                  </button>
+                )}
+
+                {isTechnician && !isApproved && report.sent_at && (
+                  <StatusBadge status="waiting_cardiologist" />
+                )}
+
+                {isCardiologist && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      runAction(
+                        () => api.saveReport(recordingId, enDraft, knDraft, comment),
+                        'Draft saved and validated against verified JSON.',
+                      )
+                    }
+                    className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                  >
+                    {tr('Save draft')}
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -440,56 +496,60 @@ export default function Reports({
                   {tr('Run validator')}
                 </button>
 
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const unreviewed = summary.unreviewed_flagged_beat_count ?? 0
-                    if (
-                      unreviewed > 0 &&
-                      !window.confirm(
-                        tr('{n} flagged beat(s) have not been reviewed yet. Confirm approval of this research draft?', { n: unreviewed }),
-                      )
-                    ) {
-                      return
-                    }
-                    runAction(
-                      () => api.approveReport(recordingId, comment),
-                      'Report status updated to Approved (simulated research-prototype sign-off).',
-                    )
-                  }}
-                  className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
-                >
-                  {tr('Approve report')}
-                </button>
+                {isCardiologist && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        const unreviewed = summary.unreviewed_flagged_beat_count ?? 0
+                        if (
+                          unreviewed > 0 &&
+                          !window.confirm(
+                            tr('{n} flagged beat(s) have not been reviewed yet. Confirm approval of this research draft?', { n: unreviewed }),
+                          )
+                        ) {
+                          return
+                        }
+                        runAction(
+                          () => api.approveReport(recordingId, comment),
+                          'Report status updated to Approved (simulated research-prototype sign-off).',
+                        )
+                      }}
+                      className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                    >
+                      {tr('Approve report')}
+                    </button>
 
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    runAction(
-                      () => api.requestFurtherReview(recordingId, comment, false),
-                      'Report sent for further review.',
-                    )
-                  }
-                  className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                >
-                  {tr('Send for further review')}
-                </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        runAction(
+                          () => api.requestFurtherReview(recordingId, comment, false),
+                          'Report sent back to technician.',
+                        )
+                      }
+                      className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                    >
+                      {tr('Send back to technician')}
+                    </button>
 
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    runAction(
-                      () => api.requestFurtherReview(recordingId, comment, true),
-                      'Report marked as requiring reprocessing.',
-                    )
-                  }
-                  className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                >
-                  {tr('Mark for reprocessing')}
-                </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        runAction(
+                          () => api.requestFurtherReview(recordingId, comment, true),
+                          'Report marked as requiring reprocessing.',
+                        )
+                      }
+                      className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                    >
+                      {tr('Mark for reprocessing')}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 

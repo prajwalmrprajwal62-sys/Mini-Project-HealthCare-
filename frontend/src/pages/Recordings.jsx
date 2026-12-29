@@ -13,10 +13,12 @@ const PROCESSING_STEPS = [
 
 export default function Recordings({
   language,
+  role = 'technician',
   recordings,
   activeRecordingId,
   processing,
   allowUpload = true,
+  onOpenRecording,
   onSelectAndProcess,
   onUpload,
 }) {
@@ -27,6 +29,15 @@ export default function Recordings({
   const [uploadError, setUploadError] = useState('')
   const [uploading, setUploading] = useState(false)
   const [stepIndex, setStepIndex] = useState(activeRecordingId ? 5 : 0)
+
+  const handleOpenReadOnly = async (recordingId) => {
+    setUploadError('')
+    try {
+      await onOpenRecording(recordingId)
+    } catch (err) {
+      setUploadError(err.message || 'Failed to process selected recording.')
+    }
+  }
 
   const handleSelectClick = async (recordingId) => {
     setUploadError('')
@@ -249,6 +260,14 @@ export default function Recordings({
             <tbody>
               {recordings.map((rec) => {
                 const isActive = rec.recording_id === activeRecordingId
+                const isProcessed = rec.processing_status === 'processed'
+                const lockedByApproval = role === 'technician' && rec.report_status === 'approved'
+                const handoverStatus =
+                  rec.report_status === 'approved'
+                    ? 'approved'
+                    : rec.sent_at
+                      ? 'waiting_cardiologist'
+                      : 'with_technician'
                 return (
                   <tr
                     key={rec.recording_id}
@@ -285,23 +304,53 @@ export default function Recordings({
                       <div className="text-[11px]">{humanizeEvidenceSource(rec.evidence_source)}</div>
                     </td>
                     <td className="py-2.5 px-3 text-xs align-top">
-                      <StatusBadge status={rec.processing_status} />
+                      <div className="flex flex-col items-start gap-1">
+                        <StatusBadge status={rec.processing_status} />
+                        {isProcessed && <StatusBadge status={handoverStatus} />}
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 text-right whitespace-nowrap align-top">
-                      <button
-                        type="button"
-                        disabled={processing || uploading}
-                        onClick={() => handleSelectClick(rec.recording_id)}
-                        className={`${
-                          isActive ? 'clinical-btn-secondary' : 'clinical-btn-primary'
-                        } px-2.5 py-1.5 text-xs cursor-pointer`}
-                      >
-                        {rec.processing_status === 'processed'
-                          ? isActive
-                            ? tr('Reprocess')
-                            : tr('Load record')
-                          : tr('Process & open')}
-                      </button>
+                      {lockedByApproval && isProcessed ? (
+                        <div className="flex flex-col items-end gap-1">
+                          {isActive ? (
+                            <button
+                              type="button"
+                              disabled
+                              title={tr('Report approved. Only the cardiologist can change this recording.')}
+                              className="clinical-btn-secondary px-2.5 py-1.5 text-xs"
+                            >
+                              {tr('Reprocess')}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={processing || uploading}
+                              onClick={() => handleOpenReadOnly(rec.recording_id)}
+                              className="clinical-btn-secondary px-2.5 py-1.5 text-xs cursor-pointer"
+                            >
+                              {tr('View record')}
+                            </button>
+                          )}
+                          <span className="text-[10px]" style={{ color: '#5E6B75' }}>
+                            {tr('Approved — cardiologist only')}
+                          </span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={processing || uploading}
+                          onClick={() => handleSelectClick(rec.recording_id)}
+                          className={`${
+                            isActive ? 'clinical-btn-secondary' : 'clinical-btn-primary'
+                          } px-2.5 py-1.5 text-xs cursor-pointer`}
+                        >
+                          {isProcessed
+                            ? isActive
+                              ? tr('Reprocess')
+                              : tr('Load record')
+                            : tr('Process & open')}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )

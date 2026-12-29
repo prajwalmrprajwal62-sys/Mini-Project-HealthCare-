@@ -1,7 +1,17 @@
 const API_BASE = '/api'
 
+let currentDemoRole = null
+
+export function setDemoRole(role) {
+  currentDemoRole = role || null
+}
+
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, options)
+  const headers = { ...(options.headers || {}) }
+  if (currentDemoRole) {
+    headers['X-Demo-Role'] = currentDemoRole
+  }
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers })
   if (!response.ok) {
     let detail = `Request failed (${response.status})`
     try {
@@ -100,6 +110,12 @@ export const api = {
     }),
   approveReport: (recordingId, reviewerComment) =>
     request(`/reports/${encodeURIComponent(recordingId)}/approve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reviewer_comment: reviewerComment }),
+    }),
+  sendToCardiologist: (recordingId, reviewerComment) =>
+    request(`/reports/${encodeURIComponent(recordingId)}/send`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reviewer_comment: reviewerComment }),

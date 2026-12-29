@@ -7,7 +7,7 @@ import Overview from './pages/Overview'
 import Recordings from './pages/Recordings'
 import Reports from './pages/Reports'
 import SystemInformation from './pages/SystemInformation'
-import { api } from './services/api'
+import { api, setDemoRole } from './services/api'
 import { setUiLanguage, tr } from './data/i18n'
 import { createLatestGuard } from './data/playback'
 
@@ -19,11 +19,24 @@ function savedLanguage() {
   }
 }
 
+function savedRole() {
+  try {
+    return window.localStorage.getItem('cardio-role') === 'cardiologist' ? 'cardiologist' : 'technician'
+  } catch {
+    return 'technician'
+  }
+}
+
 export default function App() {
   const [activePage, setActivePage] = useState('overview')
   const [language, setLanguage] = useState(() => {
     const initial = savedLanguage()
     setUiLanguage(initial)
+    return initial
+  })
+  const [role, setRole] = useState(() => {
+    const initial = savedRole()
+    setDemoRole(initial)
     return initial
   })
   const startWaveformRequest = useRef(createLatestGuard()).current
@@ -71,6 +84,17 @@ export default function App() {
     setLanguage(next)
     try {
       window.localStorage.setItem('cardio-language', next)
+    } catch {
+      // Storage can be blocked; the choice then lasts until reload.
+    }
+  }
+
+  const changeRole = (next) => {
+    setDemoRole(next)
+    setRole(next)
+    setGlobalError('')
+    try {
+      window.localStorage.setItem('cardio-role', next)
     } catch {
       // Storage can be blocked; the choice then lasts until reload.
     }
@@ -145,6 +169,17 @@ export default function App() {
     loadWaveform(activeRecordingId, startS, windowS)
   }, [activeRecordingId, startS, windowS, summary?.recording_id, loadWaveform])
 
+  const handleOpenRecording = async (recordingId) => {
+    setGlobalError('')
+    await api.selectRecording(recordingId)
+    setActiveRecordingId(recordingId)
+    setStartS(0)
+    const sumRes = await loadSummaryAndReport(recordingId)
+    setSelectedEventId(sumRes?.events?.[0]?.id || null)
+    await loadWaveform(recordingId, 0, windowS)
+    setActivePage('overview')
+  }
+
   const handleSelectAndProcess = async (recordingId) => {
     setGlobalError('')
     setProcessing(true)
@@ -208,6 +243,8 @@ export default function App() {
       onNavigate={setActivePage}
       language={language}
       onLanguageChange={changeLanguage}
+      role={role}
+      onRoleChange={changeRole}
       recordingId={activeRecordingId}
       reportStatus={reportData?.report?.report_status || summary?.report_status || 'pending_review'}
     >
@@ -256,10 +293,12 @@ export default function App() {
       {activePage === 'recordings' && (
         <Recordings
           language={language}
+          role={role}
           recordings={recordings}
           activeRecordingId={activeRecordingId}
           processing={processing}
           allowUpload={health?.allow_upload !== false}
+          onOpenRecording={handleOpenRecording}
           onSelectAndProcess={handleSelectAndProcess}
           onUpload={handleUpload}
         />
@@ -268,6 +307,7 @@ export default function App() {
       {activePage === 'events' && (
         <EventReview
           language={language}
+          role={role}
           summary={summary}
           events={summary?.events || []}
           selectedEventId={selectedEventId}
@@ -279,6 +319,7 @@ export default function App() {
       {activePage === 'reports' && (
         <Reports
           language={language}
+          role={role}
           recordingId={activeRecordingId}
           reportData={reportData}
           loading={reportLoading}

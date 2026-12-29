@@ -85,6 +85,18 @@ const STATUS_STYLES = {
     text: '#5E6B75',
     border: '#D9E1E6',
   },
+  with_technician: {
+    label: 'With technician',
+    bg: '#F5F7F8',
+    text: '#4B5760',
+    border: '#D0D8DE',
+  },
+  waiting_cardiologist: {
+    label: 'Waiting for cardiologist',
+    bg: '#EAF2F7',
+    text: '#17324D',
+    border: '#C6D8E4',
+  },
 }
 
 export default function StatusBadge({ status, label }) {

@@ -29,6 +29,8 @@ export default function AppShell({
   onNavigate,
   language,
   onLanguageChange,
+  role,
+  onRoleChange,
   recordingId,
   reportStatus,
   children,
@@ -168,12 +170,45 @@ export default function AppShell({
 
             <StatusBadge status={reportStatus || 'pending_review'} />
 
-            <div
-              className="hidden sm:flex items-center gap-1.5 text-xs px-2 py-1"
-              style={{ color: '#5E6B75' }}
-            >
-              <UserRound className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t.reviewerRole}</span>
+            <div className="inline-flex items-center gap-1.5">
+              <span
+                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium"
+                style={{ color: '#5E6B75' }}
+              >
+                <UserRound className="w-3.5 h-3.5" aria-hidden="true" />
+                {tr('Demo role')}
+              </span>
+              <div
+                className="inline-flex border rounded overflow-hidden text-xs"
+                style={{ borderColor: '#D9E1E6' }}
+                role="group"
+                aria-label={tr('Demo role')}
+              >
+                <button
+                  type="button"
+                  aria-pressed={role === 'technician'}
+                  onClick={() => onRoleChange('technician')}
+                  className="px-2.5 py-1 font-medium cursor-pointer"
+                  style={{
+                    backgroundColor: role === 'technician' ? '#2E6F73' : '#FFFFFF',
+                    color: role === 'technician' ? '#FFFFFF' : '#5E6B75',
+                  }}
+                >
+                  {tr('Technician')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={role === 'cardiologist'}
+                  onClick={() => onRoleChange('cardiologist')}
+                  className="px-2.5 py-1 font-medium cursor-pointer"
+                  style={{
+                    backgroundColor: role === 'cardiologist' ? '#17324D' : '#FFFFFF',
+                    color: role === 'cardiologist' ? '#FFFFFF' : '#5E6B75',
+                  }}
+                >
+                  {tr('Cardiologist')}
+                </button>
+              </div>
             </div>
 
             <div

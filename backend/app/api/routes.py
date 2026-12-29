@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 
 from .. import config
@@ -49,6 +49,47 @@ from ..services.report_validator import validate_bilingual_report
 router = APIRouter(prefix="/api")
 
 _SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9_-]+")
+_ROLE_ACTORS = {
+    "technician": "Technician",
+    "cardiologist": "Cardiologist",
+}
+
+
+def _get_demo_role(request: Request) -> tuple[str | None, str]:
+    """Read optional X-Demo-Role header. Absent header keeps legacy behavior."""
+    raw = (request.headers.get("X-Demo-Role") or "").strip().lower()
+    if not raw:
+        return None, "Research Reviewer"
+    if raw not in _ROLE_ACTORS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid X-Demo-Role '{raw}'. Expected 'technician' or 'cardiologist'.",
+        )
+    return raw, _ROLE_ACTORS[raw]
+
+
+def _is_report_approved(conn: Any, recording_id: str) -> bool:
+    row = conn.execute(
+        "SELECT report_status FROM reports WHERE recording_id = ?",
+        (recording_id,),
+    ).fetchone()
+    return row is not None and row["report_status"] == "approved"
+
+
+def _require_cardiologist(role: str | None, action_label: str) -> None:
+    if role == "technician":
+        raise HTTPException(
+            status_code=403,
+            detail=f"Only the cardiologist can {action_label}.",
+        )
+
+
+def _block_technician_if_approved(conn: Any, role: str | None, recording_id: str) -> None:
+    if role == "technician" and _is_report_approved(conn, recording_id):
+        raise HTTPException(
+            status_code=403,
+            detail="Report is approved. Only the cardiologist can change this recording.",
+        )
 
 
 def _safe_slug(name: str) -> str:
@@ -156,7 +197,7 @@ def list_recordings() -> dict[str, Any]:
                 (rec["recording_id"],),
             ).fetchone()
             rep = conn.execute(
-                "SELECT report_status, source_json_hash FROM reports WHERE recording_id = ?",
+                "SELECT report_status, source_json_hash, sent_at FROM reports WHERE recording_id = ?",
                 (rec["recording_id"],),
             ).fetchone()
             rec["events_extracted_count"] = int(events_stats["total"] or 0)
@@ -164,8 +205,10 @@ def list_recordings() -> dict[str, Any]:
             if rep:
                 stale = rep["source_json_hash"] != rec.get("source_json_hash")
                 rec["report_status"] = "requires_reprocessing" if stale else rep["report_status"]
+                rec["sent_at"] = rep["sent_at"]
             else:
                 rec["report_status"] = "pending_review"
+                rec["sent_at"] = None
             catalog_match = next(
                 (c for c in config.SAMPLE_CATALOG if c["recording_id"] == rec["recording_id"]),
                 None,
@@ -177,12 +220,13 @@ def list_recordings() -> dict[str, Any]:
 
 
 @router.post("/recordings/select")
-def select_recording(body: SelectRecordingRequest) -> dict[str, Any]:
+def select_recording(body: SelectRecordingRequest, request: Request) -> dict[str, Any]:
+    _, actor = _get_demo_role(request)
     with connect() as conn:
         row = get_recording_row(conn, body.recording_id)
         if row is None:
             raise HTTPException(status_code=404, detail=f"Recording '{body.recording_id}' not found.")
-        log_audit(conn, action="recording_selected", recording_id=body.recording_id)
+        log_audit(conn, action="recording_selected", recording_id=body.recording_id, actor=actor)
         summary = build_live_summary(conn, body.recording_id)
         row.pop("source_json", None)
         return {"recording": row, "summary": summary}
@@ -190,10 +234,12 @@ def select_recording(body: SelectRecordingRequest) -> dict[str, Any]:
 
 @router.post("/recordings/upload")
 async def upload_recording(
+    request: Request,
     files: list[UploadFile] = File(...),
     sampling_frequency_hz: float = Form(360.0),
     dataset_label: str = Form("Uploaded public de-identified ECG"),
 ) -> dict[str, Any]:
+    _, actor = _get_demo_role(request)
     if not config.ALLOW_UPLOAD:
         raise HTTPException(
             status_code=403,
@@ -323,17 +369,21 @@ async def upload_recording(
             conn,
             action="recording_uploaded",
             recording_id=recording_id,
+            actor=actor,
             details={"source_type": source_type, "duration_seconds": dur_s, "fs": fs_val},
         )
 
-    summary = process_recording(recording_id)
+    summary = process_recording(recording_id, actor=actor)
     return {"recording_id": recording_id, "summary": summary}
 
 
 @router.post("/recordings/{recording_id}/process")
-def run_processing(recording_id: str) -> dict[str, Any]:
+def run_processing(recording_id: str, request: Request) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
+    with connect() as conn:
+        _block_technician_if_approved(conn, role, recording_id)
     try:
-        summary = process_recording(recording_id)
+        summary = process_recording(recording_id, actor=actor)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ECGLoadError as exc:
@@ -424,12 +474,14 @@ def get_event_detail(event_id: str) -> dict[str, Any]:
 
 
 @router.post("/events/{event_id}/review")
-def review_event(event_id: str, body: EventReviewRequest) -> dict[str, Any]:
+def review_event(event_id: str, body: EventReviewRequest, request: Request) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
     now = utc_now_iso()
     with connect() as conn:
         existing = conn.execute("SELECT * FROM events WHERE id = ?", (event_id,)).fetchone()
         if existing is None:
             raise HTTPException(status_code=404, detail=f"Event '{event_id}' not found.")
+        _block_technician_if_approved(conn, role, existing["recording_id"])
         conn.execute(
             """
             UPDATE events
@@ -454,6 +506,7 @@ def review_event(event_id: str, body: EventReviewRequest) -> dict[str, Any]:
                 action="report_reset_after_event_review",
                 recording_id=existing["recording_id"],
                 event_id=event_id,
+                actor=actor,
                 details={"previous_status": "approved", "new_status": "pending_review"},
             )
             report_reset = True
@@ -462,6 +515,7 @@ def review_event(event_id: str, body: EventReviewRequest) -> dict[str, Any]:
             action="event_reviewed",
             recording_id=existing["recording_id"],
             event_id=event_id,
+            actor=actor,
             details={
                 "review_status": body.review_status,
                 "comment_present": bool(body.reviewer_comment.strip()),
@@ -518,8 +572,10 @@ def get_report(recording_id: str) -> dict[str, Any]:
 
 
 @router.post("/reports/{recording_id}/generate")
-def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str, Any]:
+def generate_report(recording_id: str, body: GenerateReportRequest, request: Request) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
     with connect() as conn:
+        _block_technician_if_approved(conn, role, recording_id)
         summary = build_live_summary(conn, recording_id)
         if summary is None:
             raise HTTPException(status_code=404, detail=f"Processed recording '{recording_id}' not found.")
@@ -537,9 +593,9 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
             INSERT INTO reports (
                 recording_id, english_text, kannada_text, generator_mode,
                 report_version, report_status, reviewer_comment, validation_json,
-                source_json_hash, ai_summary, llm_status, llm_provider_info, created_at, updated_at
+                source_json_hash, ai_summary, sent_at, llm_status, llm_provider_info, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, NULL, ?, ?, ?, ?)
             ON CONFLICT(recording_id) DO UPDATE SET
                 english_text = excluded.english_text,
                 kannada_text = excluded.kannada_text,
@@ -549,6 +605,7 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
                 validation_json = excluded.validation_json,
                 source_json_hash = excluded.source_json_hash,
                 ai_summary = excluded.ai_summary,
+                sent_at = NULL,
                 llm_status = excluded.llm_status,
                 llm_provider_info = excluded.llm_provider_info,
                 updated_at = excluded.updated_at
@@ -572,6 +629,7 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
             conn,
             action="report_generated",
             recording_id=recording_id,
+            actor=actor,
             details={
                 "generator_mode": generated["generator_mode"],
                 "use_llm_requested": body.use_llm,
@@ -584,8 +642,50 @@ def generate_report(recording_id: str, body: GenerateReportRequest) -> dict[str,
     return {"report": report, "validation": generated["validation"]}
 
 
+@router.post("/reports/{recording_id}/send")
+def send_to_cardiologist(recording_id: str, body: ReportActionRequest, request: Request) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
+    if role == "cardiologist":
+        raise HTTPException(
+            status_code=403,
+            detail="Only the technician can send a report to the cardiologist.",
+        )
+    with connect() as conn:
+        report = get_report_row(conn, recording_id)
+        if report is None:
+            raise HTTPException(status_code=404, detail=f"Report for '{recording_id}' not found.")
+        if report["report_status"] == "approved":
+            raise HTTPException(
+                status_code=403,
+                detail="Report is approved. Only the cardiologist can change this recording.",
+            )
+        if report["report_status"] == "requires_reprocessing":
+            raise HTTPException(status_code=409, detail="Marked for reprocessing. Reprocess the record first.")
+        now = utc_now_iso()
+        comment = body.reviewer_comment.strip() or report["reviewer_comment"]
+        conn.execute(
+            """
+            UPDATE reports
+            SET sent_at = ?, reviewer_comment = ?, updated_at = ?
+            WHERE recording_id = ?
+            """,
+            (now, comment, now, recording_id),
+        )
+        log_audit(
+            conn,
+            action="report_sent_to_cardiologist",
+            recording_id=recording_id,
+            actor=actor,
+            details={"sent_at": now, "comment": comment},
+        )
+        updated = get_report_row(conn, recording_id)
+    return {"report": updated}
+
+
 @router.post("/reports/{recording_id}/save")
-def save_report_draft(recording_id: str, body: SaveReportRequest) -> dict[str, Any]:
+def save_report_draft(recording_id: str, body: SaveReportRequest, request: Request) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
+    _require_cardiologist(role, "edit report text")
     with connect() as conn:
         summary = build_live_summary(conn, recording_id)
         if summary is None:
@@ -619,6 +719,7 @@ def save_report_draft(recording_id: str, body: SaveReportRequest) -> dict[str, A
             conn,
             action="report_edited",
             recording_id=recording_id,
+            actor=actor,
             details={
                 "validation_passed": validation["passed"],
                 "numeric_consistency_percent": validation["numeric_consistency_percent"],
@@ -630,12 +731,18 @@ def save_report_draft(recording_id: str, body: SaveReportRequest) -> dict[str, A
 
 
 @router.post("/reports/{recording_id}/validate")
-def validate_report(recording_id: str, body: ValidateReportRequest | None = None) -> dict[str, Any]:
+def validate_report(
+    recording_id: str,
+    request: Request,
+    body: ValidateReportRequest | None = None,
+) -> dict[str, Any]:
+    _, actor = _get_demo_role(request)
     try:
         res = validate_existing_report(
             recording_id,
             english_text=body.english_text if body else None,
             kannada_text=body.kannada_text if body else None,
+            actor=actor,
         )
         return {"validation": res}
     except KeyError as exc:
@@ -643,7 +750,9 @@ def validate_report(recording_id: str, body: ValidateReportRequest | None = None
 
 
 @router.post("/reports/{recording_id}/approve")
-def approve_report(recording_id: str, body: ReportActionRequest) -> dict[str, Any]:
+def approve_report(recording_id: str, body: ReportActionRequest, request: Request) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
+    _require_cardiologist(role, "approve reports")
     with connect() as conn:
         summary = build_live_summary(conn, recording_id)
         report = get_report_row(conn, recording_id)
@@ -682,6 +791,7 @@ def approve_report(recording_id: str, body: ReportActionRequest) -> dict[str, An
             conn,
             action="report_approved",
             recording_id=recording_id,
+            actor=actor,
             details={
                 "note": "Simulated research-prototype approval by reviewer.",
                 "comment": comment,
@@ -696,8 +806,11 @@ def approve_report(recording_id: str, body: ReportActionRequest) -> dict[str, An
 def request_further_review(
     recording_id: str,
     body: ReportActionRequest,
+    request: Request,
     reprocess: bool = Query(False),
 ) -> dict[str, Any]:
+    role, actor = _get_demo_role(request)
+    _require_cardiologist(role, "send reports back or mark for reprocessing")
     new_status = "requires_reprocessing" if reprocess else "pending_review"
     with connect() as conn:
         report = get_report_row(conn, recording_id)
@@ -708,15 +821,16 @@ def request_further_review(
         conn.execute(
             """
             UPDATE reports
-            SET report_status = ?, reviewer_comment = ?, updated_at = ?
+            SET report_status = ?, reviewer_comment = ?, sent_at = NULL, updated_at = ?
             WHERE recording_id = ?
             """,
             (new_status, comment, now, recording_id),
         )
         log_audit(
             conn,
-            action="report_marked_reprocessing" if reprocess else "report_sent_for_review",
+            action="report_marked_reprocessing" if reprocess else "report_sent_back_to_technician",
             recording_id=recording_id,
+            actor=actor,
             details={"comment": comment, "new_status": new_status},
         )
         updated = get_report_row(conn, recording_id)
@@ -735,7 +849,8 @@ def get_report_html(recording_id: str) -> HTMLResponse:
 
 
 @router.get("/reports/{recording_id}/pdf")
-def download_report_pdf(recording_id: str) -> FileResponse:
+def download_report_pdf(recording_id: str, request: Request) -> FileResponse:
+    _, actor = _get_demo_role(request)
     with connect() as conn:
         summary = build_live_summary(conn, recording_id)
         report = get_report_row(conn, recording_id)
@@ -753,6 +868,7 @@ def download_report_pdf(recording_id: str) -> FileResponse:
             conn,
             action="pdf_exported",
             recording_id=recording_id,
+            actor=actor,
             details={"pdf_bytes": pdf_path.stat().st_size},
         )
     return FileResponse(

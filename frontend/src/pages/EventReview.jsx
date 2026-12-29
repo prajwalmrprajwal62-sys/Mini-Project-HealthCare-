@@ -17,6 +17,7 @@ const matchesFilters = (event, status, type) =>
 
 export default function EventReview({
   language,
+  role = 'technician',
   summary,
   events,
   selectedEventId,
@@ -24,6 +25,7 @@ export default function EventReview({
   onSaveEventReview,
 }) {
   const t = UI_STRINGS[language] || UI_STRINGS.en
+  const lockedByApproval = role === 'technician' && summary?.report_status === 'approved'
   const [filterStatus, setFilterStatus] = useState('all')
   const [filterType, setFilterType] = useState('all')
   const [page, setPage] = useState(0)
@@ -368,46 +370,56 @@ export default function EventReview({
                       id="reviewer-comment"
                       rows={3}
                       value={comment}
+                      disabled={lockedByApproval}
                       onChange={(e) => setComment(e.target.value)}
                       placeholder={tr('Record observation about waveform morphology, noise, or missed beats…')}
                       className="clinical-input w-full px-3 py-2 text-sm resize-y"
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleAction('confirmed_for_review')}
-                      className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                  {lockedByApproval ? (
+                    <div
+                      className="px-3 py-2 rounded border text-xs"
+                      style={{ backgroundColor: '#F5F7F8', borderColor: '#D9E1E6', color: '#5E6B75' }}
                     >
-                      {tr('Confirm for review')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleAction('marked_noise')}
-                      className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      {tr('Mark as noise or invalid')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleAction('needs_further_review')}
-                      className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      {tr('Needs further review')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleAction(activeEvent.review_status || 'pending')}
-                      className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      {tr('Save reviewer comment')}
-                    </button>
-                  </div>
+                      {tr('Report approved. Only the cardiologist can change this recording.')}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleAction('confirmed_for_review')}
+                        className="clinical-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        {tr('Confirm for review')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleAction('marked_noise')}
+                        className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        {tr('Mark as noise or invalid')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleAction('needs_further_review')}
+                        className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        {tr('Needs further review')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleAction(activeEvent.review_status || 'pending')}
+                        className="clinical-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        {tr('Save reviewer comment')}
+                      </button>
+                    </div>
+                  )}
 
                   {feedback && (
                     <div className="text-xs flex items-center gap-1.5" style={{ color: '#285C43' }}>

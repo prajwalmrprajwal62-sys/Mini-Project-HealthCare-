@@ -375,6 +375,28 @@ export const KN_TEXT = {
   '{count} ch': '{count} ಚಾನೆಲ್',
   'Lead 1': 'ಲೀಡ್ 1',
   'Local SQLite (backend/cardioreport.db)': 'ಸ್ಥಳೀಯ SQLite (backend/cardioreport.db)',
+
+  // ---- demo roles and hand-over ----
+  'Demo role': 'ಪ್ರಾತ್ಯಕ್ಷಿಕೆ ಪಾತ್ರ',
+  'Technician': 'ತಂತ್ರಜ್ಞರು',
+  'Cardiologist': 'ಹೃದ್ರೋಗ ತಜ್ಞರು',
+  'With technician': 'ತಂತ್ರಜ್ಞರ ಬಳಿ',
+  'Waiting for cardiologist': 'ಹೃದ್ರೋಗ ತಜ್ಞರ ನಿರೀಕ್ಷೆಯಲ್ಲಿ',
+  'Hand-over:': 'ಹಸ್ತಾಂತರ ಸ್ಥಿತಿ:',
+  'Send to cardiologist': 'ಹೃದ್ರೋಗ ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಿ',
+  'Send back to technician': 'ತಂತ್ರಜ್ಞರಿಗೆ ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಿ',
+  'Report sent to cardiologist.': 'ವರದಿಯನ್ನು ಹೃದ್ರೋಗ ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.',
+  'Report sent back to technician.': 'ವರದಿಯನ್ನು ತಂತ್ರಜ್ಞರಿಗೆ ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ.',
+  'Report approved. Only the cardiologist can change this recording.': 'ವರದಿಯನ್ನು ಅನುಮೋದಿಸಲಾಗಿದೆ. ಹೃದ್ರೋಗ ತಜ್ಞರು ಮಾತ್ರ ಈ ರೆಕಾರ್ಡಿಂಗ್ ಬದಲಾಯಿಸಬಹುದು.',
+  'Report is approved. Only the cardiologist can change this recording.': 'ವರದಿಯನ್ನು ಅನುಮೋದಿಸಲಾಗಿದೆ. ಹೃದ್ರೋಗ ತಜ್ಞರು ಮಾತ್ರ ಈ ರೆಕಾರ್ಡಿಂಗ್ ಬದಲಾಯಿಸಬಹುದು.',
+  'Approved — cardiologist only': 'ಅನುಮೋದಿಸಲಾಗಿದೆ — ತಜ್ಞರಿಗೆ ಮಾತ್ರ',
+  'View record': 'ರೆಕಾರ್ಡ್ ನೋಡಿ',
+  'report_sent_to_cardiologist': 'ವರದಿಯನ್ನು ಹೃದ್ರೋಗ ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಲಾಗಿದೆ',
+  'report_sent_back_to_technician': 'ವರದಿಯನ್ನು ತಂತ್ರಜ್ಞರಿಗೆ ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಲಾಗಿದೆ',
+  'Only the technician can send a report to the cardiologist.': 'ತಂತ್ರಜ್ಞರು ಮಾತ್ರ ವರದಿಯನ್ನು ಹೃದ್ರೋಗ ತಜ್ಞರಿಗೆ ಕಳುಹಿಸಬಹುದು.',
+  'Only the cardiologist can edit report text.': 'ಹೃದ್ರೋಗ ತಜ್ಞರು ಮಾತ್ರ ವರದಿಯನ್ನು ತಿದ್ದುಪಡಿ ಮಾಡಬಹುದು.',
+  'Only the cardiologist can approve reports.': 'ಹೃದ್ರೋಗ ತಜ್ಞರು ಮಾತ್ರ ವರದಿಗಳನ್ನು ಅನುಮೋದಿಸಬಹುದು.',
+  'Only the cardiologist can send reports back or mark for reprocessing.': 'ಹೃದ್ರೋಗ ತಜ್ಞರು ಮಾತ್ರ ವರದಿಯನ್ನು ಹಿಂದಕ್ಕೆ ಕಳುಹಿಸಬಹುದು ಅಥವಾ ಮರು-ಸಂಸ್ಕರಣೆಗೆ ಗುರುತಿಸಬಹುದು.',
 }
 
 // Text that contains a changing value. $1, $2 ... are kept as they are.
@@ -391,4 +413,5 @@ export const KN_PATTERNS = [
   [/^PDF export unavailable: (.+)$/, 'PDF ರಫ್ತು ಲಭ್ಯವಿಲ್ಲ: $1'],
   [/^accepted_attempt_(\d+)$/, 'LLM ಸಾರಾಂಶ ಅಂಗೀಕರಿಸಲಾಗಿದೆ (ಪ್ರಯತ್ನ $1)'],
   [/^rejected_fallback_deterministic: (.+)$/, 'LLM ಸಾರಾಂಶ ತಿರಸ್ಕರಿಸಿ ನಿಗದಿತ ಟೆಂಪ್ಲೇಟ್ ಬಳಸಲಾಗಿದೆ: $1'],
+  [/^Invalid X-Demo-Role '(.+)'\. Expected 'technician' or 'cardiologist'\.$/, "ಅಮಾನ್ಯ X-Demo-Role '$1'. 'technician' ಅಥವಾ 'cardiologist' ನಿರೀಕ್ಷಿಸಲಾಗಿದೆ."],
 ]

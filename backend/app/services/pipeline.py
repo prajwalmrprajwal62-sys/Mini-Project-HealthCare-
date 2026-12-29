@@ -161,7 +161,11 @@ def refresh_unreviewed_count(conn: sqlite3.Connection, recording_id: str) -> Non
     )
 
 
-def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[str, Any]:
+def process_recording(
+    recording_id: str,
+    max_flagged_events: int = 24,
+    actor: str = "Research Reviewer",
+) -> dict[str, Any]:
     """Load, preprocess, extract events/strips, compute stats, persist JSON & draft report."""
     with connect() as conn:
         row = get_recording_row(conn, recording_id)
@@ -278,9 +282,9 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
             INSERT INTO reports (
                 recording_id, english_text, kannada_text, generator_mode,
                 report_version, report_status, reviewer_comment, validation_json,
-                source_json_hash, ai_summary, llm_status, llm_provider_info, created_at, updated_at
+                source_json_hash, ai_summary, sent_at, llm_status, llm_provider_info, created_at, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, 'pending_review', '', ?, ?, ?, NULL, ?, ?, ?, ?)
             ON CONFLICT(recording_id) DO UPDATE SET
                 english_text = excluded.english_text,
                 kannada_text = excluded.kannada_text,
@@ -290,6 +294,7 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
                 validation_json = excluded.validation_json,
                 source_json_hash = excluded.source_json_hash,
                 ai_summary = excluded.ai_summary,
+                sent_at = NULL,
                 llm_status = excluded.llm_status,
                 llm_provider_info = excluded.llm_provider_info,
                 updated_at = excluded.updated_at
@@ -322,6 +327,7 @@ def process_recording(recording_id: str, max_flagged_events: int = 24) -> dict[s
             conn,
             action="recording_processed",
             recording_id=recording_id,
+            actor=actor,
             details={
                 "evidence_source": summary["evidence_source"],
                 "event_source_version": summary["event_source_version"],
@@ -442,6 +448,7 @@ def validate_existing_report(
     recording_id: str,
     english_text: str | None = None,
     kannada_text: str | None = None,
+    actor: str = "Research Reviewer",
 ) -> dict[str, Any]:
     with connect() as conn:
         summary = build_live_summary(conn, recording_id)
@@ -457,6 +464,7 @@ def validate_existing_report(
             conn,
             action="report_validated",
             recording_id=recording_id,
+            actor=actor,
             details={
                 "passed": result["passed"],
                 "numeric_consistency_percent": result["numeric_consistency_percent"],

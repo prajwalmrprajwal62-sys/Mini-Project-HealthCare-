@@ -96,6 +96,7 @@ def init_db(db_path: Path | None = None) -> None:
                 validation_json TEXT,
                 source_json_hash TEXT NOT NULL,
                 ai_summary TEXT,
+                sent_at TEXT,
                 llm_status TEXT NOT NULL DEFAULT 'not_requested',
                 llm_provider_info TEXT,
                 created_at TEXT NOT NULL,
@@ -120,6 +121,8 @@ def init_db(db_path: Path | None = None) -> None:
         }
         if "ai_summary" not in cols:
             conn.execute("ALTER TABLE reports ADD COLUMN ai_summary TEXT")
+        if "sent_at" not in cols:
+            conn.execute("ALTER TABLE reports ADD COLUMN sent_at TEXT")
 
 
 def log_audit(

@@ -11,10 +11,8 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
-      - key: PORT
-        value: "10000"
       - key: ALLOW_UPLOAD
         value: "false"
       - key: LLM_ENABLED
